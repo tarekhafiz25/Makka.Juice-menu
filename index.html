@@ -82,7 +82,7 @@ footer{text-align:center;color:#999;font-size:12.5px;padding:6px 16px 16px;line-
 <a href="tel:17370"><span>📞</span>17370</a>
 </nav>
 
-<script src="menu-config.js"></script>
+<script src="menu-config.js?v=2"></script>
 <script>
 (function(){
 var cfg=window.MAKKA_CONFIG||{branches:[]};
@@ -189,7 +189,7 @@ document.getElementById('nearestBtn').onclick=function(){
   withCoords.sort(function(x,y){return dist(x)-dist(y);});var n=withCoords[0];msg.textContent='أقرب فرع: '+n.name+' ('+dist(n).toFixed(1)+' كم)';apply(n,true);
  },function(){msg.textContent='تعذّر تحديد الموقع — فعّل GPS أو اختر فرعك يدوياً.';});
 };
-fetch('menu.json').then(function(r){return r.json();}).then(function(data){items=parseMenu(data);renderCats();}).catch(function(){hintEl.textContent='تعذّر تحميل بيانات المنيو (menu.json).';}).then(function(){
+fetch('menu.json?v=2').then(function(r){return r.json();}).then(function(data){items=parseMenu(data);renderCats();}).catch(function(){hintEl.textContent='تعذّر تحميل بيانات المنيو (menu.json).';}).then(function(){
  var q=new URLSearchParams(location.search).get('branch');var saved=null;try{saved=localStorage.getItem('makka-branch');}catch(e){}
  var first=cfg.branches.filter(function(x){return x.id===q;})[0]||cfg.branches.filter(function(x){return x.id===saved;})[0]||cfg.branches[0];
  apply(first,false);
