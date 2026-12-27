@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة مالك عصير مكة — كل الفروع</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,Tahoma,Arial,sans-serif;background:#f4f4f2;color:#1c1c1c;padding:18px}
+.wrap{max-width:1000px;margin:0 auto}h1{font-size:24px;margin-bottom:4px}.sub{color:#666;font-size:14px;line-height:1.7;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:#141414;color:#fff;border-radius:14px;padding:16px}.stat b{display:block;font-size:24px;margin-top:4px}.stat span{color:#aaa;font-size:13px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid #eee;text-align:right}th{color:#888;font-weight:700}
+.btn{display:inline-block;background:#141414;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px;text-decoration:none}.btn.ghost{background:#fff;color:#141414;border:1.5px solid #ddd}.btn.green{background:#128c4a}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}.pill.open{background:#e6f7ec;color:#128c4a}.pill.closed{background:#fdecec;color:#c81e1e}.pill.unknown{background:#fff4d6;color:#8a6d00}
+.note{font-size:12.5px;color:#888;line-height:1.8;margin-top:8px}.orders{font-size:13px;color:#555;line-height:1.9;margin-top:6px;max-height:180px;overflow:auto}
+</style>
+</head>
+<body><div class="wrap">
+<h1>👑 لوحة مالك عصير مكة — Makka Juice Alexandria</h1>
+<p class="sub">كل فرع له أمواله وإحصائياته المنفصلة. البيانات تُحفظ محلياً على هذا الجهاز (localStorage) من طلبات المنيو المرسلة عبر واتساب، ولكل فرع مفتاح مستقل. الخط الساخن: <b dir="ltr">17370</b></p>
+<div class="stats" id="totals"></div>
+<div class="card"><h2 style="font-size:18px;margin-bottom:8px">كل الفروع — إحصائيات منفصلة لكل فرع</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>الفرع</th><th>منطقة الأسعار</th><th>الحالة</th><th>واتساب</th><th>عدد الطلبات</th><th>إجمالي الفرع (ج)</th><th>متوسط الطلب</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">تعديل الواتساب والساعات والعروض ورسوم التوصيل والإحداثيات يتم من ملف menu-config.js في المستودع — كل فرع له حقوله الخاصة.</p></div>
+<div class="card"><h2 style="font-size:18px;margin-bottom:6px">تفاصيل فرع</h2><p class="sub" id="detailTitle">اختر فرعاً من الجدول أعلاه</p><div class="orders" id="detailBody"></div></div>
+<p><a class="btn ghost" href="index.html">← عودة للمنيو</a></p>
+</div>
+<script src="menu-config.js"></script>
+<script>
+(function(){
+var cfg=window.MAKKA_CONFIG||{branches:[]};
+function orders(id){try{return JSON.parse(localStorage.getItem('makka-orders-'+id)||'[]');}catch(e){return[];}}
+function status(b){if(!b.open||!b.close)return{cls:'unknown',txt:'ساعات بانتظار التحديث'};var n=new Date(),cur=n.getHours()*60+n.getMinutes();function m(s){var p=String(s).split(':');return(+p[0])*60+(+p[1]||0);}var o=m(b.open),c=m(b.close);var open=c>o?(cur>=o&&cur<c):(cur>=o||cur<c);return{cls:open?'open':'closed',txt:open?'مفتوح':'مغلق'};}
+var grand={n:0,money:0};var rowsHtml='';
+cfg.branches.forEach(function(b,i){
+ var o=orders(b.id),money=0;o.forEach(function(x){money+=(+x.total||0);});grand.n+=o.length;grand.money+=money;
+ var avg=o.length?Math.round(money/o.length):0;var st=status(b);
+ rowsHtml+='<tr><td><b></b><br><span style="color:#888;font-size:12px"></span></td><td>'+(b.priceRegion==='sahel'?'الساحل':'إسكندرية')+'</td><td><span class="pill '+st.cls+'">'+st.txt+'</span></td><td dir="ltr" style="text-align:right">'+(b.whatsapp||'')+'</td><td>'+o.length+'</td><td><b>'+money.toLocaleString('ar-EG')+' ج</b></td><td>'+avg+' ج</td><td style="white-space:nowrap"><button class="btn" data-detail="'+i+'">التفاصيل</button> <button class="btn ghost" data-csv="'+i+'">CSV</button> <a class="btn green" href="index.html?branch='+b.id+'">المنيو</a></td></tr>';
+});
+document.getElementById('totals').innerHTML='<div class="stat"><span>إجمالي كل الفروع — طلبات</span><b>'+grand.n+'</b></div><div class="stat"><span>إجمالي كل الفروع — أموال</span><b>'+grand.money.toLocaleString('ar-EG')+' ج</b></div><div class="stat"><span>عدد الفروع</span><b>'+cfg.branches.length+'</b></div>';
+var tb=document.getElementById('rows');tb.innerHTML=rowsHtml;
+cfg.branches.forEach(function(b,i){var tr=tb.rows[i];tr.cells[0].querySelector('b').textContent=b.name;tr.cells[0].querySelector('span').textContent=b.address||'';});
+tb.querySelectorAll('[data-detail]').forEach(function(btn){btn.onclick=function(){var b=cfg.branches[+btn.dataset.detail];var o=orders(b.id);document.getElementById('detailTitle').textContent='فرع '+b.name+' — '+o.length+' طلب';var h=o.length?'':'لا توجد طلبات مسجلة بعد على هذا الجهاز.';o.slice().reverse().forEach(function(x){h+='<div>'+new Date(x.at).toLocaleString('ar-EG')+' · '+(x.mode==='delivery'?'توصيل':'استلام')+' · '+x.items.map(function(it){return it.name+' ×'+it.qty;}).join('، ')+' · <b>'+x.total+' ج</b></div>';});document.getElementById('detailBody').innerHTML=h;};});
+tb.querySelectorAll('[data-csv]').forEach(function(btn){btn.onclick=function(){var b=cfg.branches[+btn.dataset.csv];var o=orders(b.id);var csv='date,branch,mode,total\n'+o.map(function(x){return [x.at,b.id,x.mode,x.total].join(',');}).join('\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='makka-'+b.id+'.csv';a.click();};});
+})();
+</script></body></html>
