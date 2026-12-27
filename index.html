@@ -1,221 +1,351 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>عصير مكة | Makka Juice Alexandria</title>
-<meta name="description" content="قائمة عصير مكة الإلكترونية — فروع الإسكندرية والساحل الشمالي. الخط الساخن 17370">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#fff6ea;color:#23150a;padding-bottom:96px;overflow-x:hidden}
-a{text-decoration:none;color:inherit}button{font-family:inherit}
-.topbar{background:#0b3d1e;color:#fff;text-align:center;font-size:13px;padding:8px 12px;letter-spacing:.3px}
-header{position:relative;color:#fff;text-align:center;padding:34px 16px 30px;overflow:hidden;background:radial-gradient(circle at 12% 20%,#ffd23f 0 90px,transparent 91px),radial-gradient(circle at 88% 12%,#ff2e63 0 110px,transparent 111px),radial-gradient(circle at 78% 88%,#37c978 0 120px,transparent 121px),radial-gradient(circle at 20% 92%,#ff7a00 0 100px,transparent 101px),linear-gradient(120deg,#ff7a00,#ff2e63 55%,#0b8a3e)}
-header::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.28) 0 6px,transparent 7px),radial-gradient(circle at 65% 45%,rgba(255,255,255,.22) 0 4px,transparent 5px),radial-gradient(circle at 82% 62%,rgba(255,255,255,.25) 0 8px,transparent 9px),radial-gradient(circle at 45% 78%,rgba(255,255,255,.18) 0 5px,transparent 6px);pointer-events:none}
-.fruits{position:relative;z-index:2;display:flex;justify-content:center;gap:10px;font-size:30px;margin-bottom:6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
-.fruits span{animation:bob 2.6s ease-in-out infinite}.fruits span:nth-child(2){animation-delay:.3s}.fruits span:nth-child(3){animation-delay:.6s}.fruits span:nth-child(4){animation-delay:.9s}.fruits span:nth-child(5){animation-delay:1.2s}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(4deg)}}
-.logo-wrap{position:relative;z-index:2;width:138px;height:138px;margin:0 auto 12px;border-radius:50%;padding:5px;background:conic-gradient(#ffd23f,#ff7a00,#ff2e63,#37c978,#ffd23f);box-shadow:0 18px 40px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.25)}
-.logo{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:#2ea44f}
-h1{position:relative;z-index:2;font-size:52px;font-weight:900;line-height:1.15;text-shadow:0 4px 0 rgba(0,0,0,.18),0 10px 28px rgba(0,0,0,.35)}
-.en{position:relative;z-index:2;color:#fff;font-size:17px;font-weight:800;letter-spacing:2.5px;margin-top:4px;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.35)}
-.tag{position:relative;z-index:2;display:inline-block;margin-top:10px;background:rgba(255,255,255,.92);color:#8a2b00;font-weight:800;font-size:14px;border-radius:999px;padding:7px 18px;box-shadow:0 8px 20px rgba(0,0,0,.18)}
-.demo{position:relative;z-index:2;display:inline-block;background:#fff;color:#d81b60;font-weight:900;font-size:13.5px;border-radius:999px;padding:8px 16px;margin-top:12px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
-.hotline{position:relative;z-index:2;display:inline-block;margin-top:12px;background:linear-gradient(90deg,#0b3d1e,#128c4a);color:#fff;font-weight:900;border-radius:999px;padding:13px 28px;font-size:19px;border:2px solid rgba(255,255,255,.7);box-shadow:0 12px 26px rgba(0,0,0,.3)}
-.bar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#ff7a00,#ff2e63,#37c978,#ffd23f) 1;padding:13px 16px;box-shadow:0 10px 24px rgba(255,122,0,.14);max-width:920px;margin:0 auto}
-.bar label{font-size:13px;color:#8a5a1e;font-weight:800;display:block;margin-bottom:6px}select,input[type=search]{width:100%;padding:13px;border:2px solid #ffd9a8;border-radius:16px;font-size:15px;background:#fff8ee}select:focus,input[type=search]:focus{outline:3px solid #ffb70355;border-color:#ff7a00}.searchwrap{margin-top:10px}
-main{max-width:920px;margin:0 auto;padding:18px 16px}
-.card{background:#fff;border-radius:24px;padding:20px;margin-bottom:16px;box-shadow:0 12px 30px rgba(180,90,0,.10);border:1px solid #ffe3bd;position:relative;overflow:hidden}
-.card::before{content:"";position:absolute;top:0;right:0;left:0;height:6px;background:linear-gradient(90deg,#ff7a00,#ff2e63,#37c978,#ffd23f)}
-.card h2{font-size:21px;font-weight:900;margin-bottom:8px}.card p{color:#6b4a26;line-height:1.75;font-size:15px}
-.wa-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,#128c4a,#25D366);color:#fff;font-weight:900;border-radius:16px;padding:15px;margin-top:12px;font-size:16px;width:100%;border:0;cursor:pointer;box-shadow:0 10px 22px rgba(18,140,74,.3)}
-.btn{display:inline-block;background:linear-gradient(90deg,#ff7a00,#ff2e63);color:#fff;border:0;border-radius:13px;padding:11px 16px;font-weight:800;cursor:pointer;font-size:14px;box-shadow:0 8px 18px rgba(255,46,99,.22)}.btn.ghost{background:#fff;color:#8a2b00;border:2px solid #ffd9a8;box-shadow:none}.btn.green{background:linear-gradient(90deg,#128c4a,#25D366)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 12px}.chip{white-space:nowrap;border:2px solid #ffd9a8;background:#fff8ee;color:#8a2b00;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:800;cursor:pointer}.chip.sel{background:linear-gradient(90deg,#ff7a00,#ff2e63);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(255,46,99,.3)}
-.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-.item{border:2px solid #ffe3bd;border-radius:20px;padding:15px;background:linear-gradient(180deg,#fff,#fffaf2);position:relative;overflow:hidden}
-.item::before{content:"";position:absolute;top:0;right:0;left:0;height:5px;background:linear-gradient(90deg,#ff7a00,#ffd23f)}
-.item:nth-child(2n)::before{background:linear-gradient(90deg,#ff2e63,#ff7a00)}.item:nth-child(3n)::before{background:linear-gradient(90deg,#37c978,#ffd23f)}.item:nth-child(4n)::before{background:linear-gradient(90deg,#7b2ff7,#ff2e63)}
-.item b{font-size:17px;font-weight:900}.item .prices{color:#d81b60;font-weight:900;margin-top:5px;font-size:15px;direction:ltr;text-align:right}.item .addrow{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
-.add{border:0;color:#fff;background:linear-gradient(90deg,#ff7a00,#ff2e63);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 6px 14px rgba(255,46,99,.22)}
-.branch-grid{display:grid;grid-template-columns:1fr;gap:11px;margin-top:10px}@media(min-width:640px){.branch-grid{grid-template-columns:1fr 1fr}}
-.branch{border:2px solid #ffe3bd;border-radius:18px;padding:14px;cursor:pointer;background:#fff;text-align:right;width:100%}.branch.sel{border-color:#ff2e63;background:linear-gradient(180deg,#fff0f5,#fff);box-shadow:0 10px 22px rgba(255,46,99,.16)}.branch b{font-size:16.5px;font-weight:900}.branch span{display:block;color:#7a5a33;font-size:13px;margin-top:3px;line-height:1.6}.branch .num{color:#128c4a;font-weight:900;direction:ltr;text-align:right}.branch .links{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}.branch .links a,.branch .links button{font-size:12.5px;font-weight:800;border:2px solid #ffd9a8;color:#8a2b00;background:#fff8ee;border-radius:999px;padding:6px 11px;cursor:pointer}
-.pill{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900;margin-top:7px}.pill.open{background:#e6f7ec;color:#128c4a}.pill.closed{background:#fdecec;color:#c81e1e}.pill.unknown{background:#fff1c2;color:#8a6d00}
-.note{font-size:12.5px;color:#9a7a52;margin-top:10px;line-height:1.75}.rowflex{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.qrbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}.qrbox img{width:150px;height:150px;border:3px solid #ffd9a8;border-radius:16px;background:#fff}
-.cartline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed #ffd9a8;font-size:14px}.seg{display:flex;gap:8px;margin-top:11px}.seg button{flex:1;padding:12px;border-radius:14px;border:2px solid #ffd9a8;background:#fff8ee;color:#8a2b00;font-weight:900;cursor:pointer}.seg button.sel{background:linear-gradient(90deg,#ff7a00,#ff2e63);color:#fff;border-color:transparent}
-nav.bottom{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(90deg,#0b3d1e,#128c4a 55%,#0b3d1e);color:#fff;display:flex;z-index:20;box-shadow:0 -8px 24px rgba(0,0,0,.25)}nav.bottom a{flex:1;text-align:center;padding:12px 4px;font-size:13px;font-weight:800}nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.wa{background:linear-gradient(90deg,#ff7a00,#ff2e63);font-weight:900}
-footer{text-align:center;color:#9a7a52;font-size:12.5px;padding:6px 16px 16px;line-height:1.9}.offer{background:linear-gradient(90deg,#fff3cd,#ffe3e3);border:2px dashed #ff7a00;border-radius:16px;padding:13px;margin-top:9px;font-weight:800}
-@media(max-width:480px){h1{font-size:40px}.fruits{font-size:24px}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>عصير مكة | Makka Juice Alexandria — المنيو الإلكتروني الرسمي</title>
+  <meta name="description" content="المنيو الإلكتروني الرسمي لشركة عصير مكة — Makka Juice Alexandria. عصائر طبيعية 100%، كنافة دبي، ميكسات، مكسرات وحلويات. اختر فرعك واطلب مباشرة عبر واتساب. الخط الساخن 17370.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.1">
+  <link rel="stylesheet" href="css/menu.css?v=2026.1">
 </head>
 <body>
-<div class="topbar">🧃 الخط الساخن <b dir="ltr">17370</b> — Makka Juice Alexandria</div>
-<header>
-<div class="fruits" aria-hidden="true"><span>🍓</span><span>🍊</span><span>🥭</span><span>🍋</span><span>🍉</span></div>
-<div class="logo-wrap"><img class="logo" id="logoImg" alt="شعار عصير مكة Makka Juice" src="https://graph.facebook.com/Makka.Juice/picture?type=large"></div>
-<h1>عصير مكة</h1><div class="en">Makka Juice Alexandria</div>
-<div><span class="tag">🥤 اسكندرية والساحل الشمالي — اختر فرعك</span></div>
-<div><span class="demo" id="regionBadge">أسعار الإسكندرية</span></div>
-<div><a class="hotline" href="tel:17370">📞 الخط الساخن: <span dir="ltr">17370</span></a></div>
-</header>
+<div class="app-shell">
 
-<div class="bar">
-<label for="branchSelect">📍 اختر الفرع — الأسعار والواتساب والعروض والساعات تتغير حسب الفرع</label>
-<select id="branchSelect" aria-label="اختر الفرع"></select>
-<div class="searchwrap"><input type="search" id="search" placeholder="🔍 ابحث في المنيو…"></div>
-<div class="rowflex"><button class="btn ghost" id="nearestBtn" type="button">📍 أقرب فرع إليّ</button><span id="nearestMsg" style="font-size:13px;color:#8a5a1e;font-weight:700"></span></div>
+  <!-- Top Utility Bar -->
+  <div class="utility-bar">
+    <div class="utility-inner">
+      <div class="utility-left">
+        <span>🌿 عصائر طبيعية 100% — الإسكندرية · البحيرة · الساحل الشمالي</span>
+      </div>
+      <div class="utility-right">
+        <a class="utility-hotline" href="tel:17370">📞 الخط الساخن: <span dir="ltr">17370</span></a>
+        <a class="utility-owner-link" href="dashboard.html">👑 لوحة المالك</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Navigation Bar -->
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <a class="nav-brand" href="#top" id="brandTopLink">
+        <img class="nav-logo" src="assets/logo.webp" alt="شعار عصير مكة Makka Juice">
+        <div class="nav-brand-text">
+          <strong>عصير مكة</strong>
+          <span>Makka Juice Alexandria</span>
+        </div>
+      </a>
+
+      <button type="button" class="branch-switcher-btn" id="openBranchModalBtn" aria-label="اختيار الفرع">
+        <span class="branch-dot" id="navBranchDot"></span>
+        <span class="branch-switcher-text" id="navBranchName">اختر الفرع...</span>
+        <span class="branch-tier-tag" id="navTierTag">الإسكندرية</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="openQrModalBtn" title="كود QR للفرع">
+          <span>📱</span><span class="hide-sm">QR الفرع</span>
+        </button>
+        <button type="button" class="icon-btn cart-nav-btn" id="openCartBtn" aria-label="فتح سلة الطلبات">
+          <span>🧺</span>
+          <span class="hide-sm">السلة</span>
+          <span class="cart-badge-count" id="navCartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <!-- Hero Showcase -->
+    <section class="hero-section">
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-brand-row">
+            <div class="hero-logo-ring">
+              <img src="assets/logo.webp" alt="شعار عصير مكة">
+            </div>
+            <div class="hero-titles">
+              <h1>عصير مكة</h1>
+              <div class="hero-en">Makka Juice Alexandria</div>
+            </div>
+          </div>
+
+          <p class="hero-subtitle">
+            أطعم عصائر طبيعية 100% وميكسات حصرية وحلويات طازجة يومياً. اختار فرعك لتظهر أسعاره الخاصة ورقم الواتساب المباشر لطلبك في ثوانٍ.
+          </p>
+
+          <div class="hero-branch-panel">
+            <div class="hero-branch-top">
+              <div class="hero-branch-name">
+                <span>📍</span>
+                <span id="heroBranchTitle">فرع سموحة 1</span>
+              </div>
+              <span class="status-pill open" id="heroBranchStatus">مفتوح 24 ساعة</span>
+            </div>
+            <div class="hero-branch-meta">
+              <span id="heroBranchAddr">شارع الطيار محمود شكري</span>
+              <span>•</span>
+              <span id="heroPriceTierLabel">🏷️ أسعار الإسكندرية</span>
+              <span>•</span>
+              <span id="heroDeliveryFee">🚚 التوصيل: 20 ج.م</span>
+            </div>
+            <div class="hero-actions">
+              <a class="btn-wa" id="heroWaBtn" target="_blank" rel="noopener" href="#">
+                💬 اطلب واتساب: <span dir="ltr" id="heroWaNum">01000783581</span>
+              </a>
+              <button type="button" class="btn-primary" id="heroChangeBranchBtn">
+                📍 تغيير الفرع
+              </button>
+              <button type="button" class="btn-glass" id="nearestBranchBtn">
+                🧭 أقرب فرع إليّ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <img src="assets/images/hero-banner.webp" alt="عصائر مكة الطبيعية — مانجو، فراولة، أفوكادو، وليمون نعناع">
+        </div>
+      </div>
+
+      <!-- Active Branch Offers & Promos -->
+      <div class="promos-strip" id="promosStrip"></div>
+    </section>
+
+    <!-- Best Sellers Rail -->
+    <section class="section-block" id="featuredSection">
+      <div class="section-head">
+        <div>
+          <h2>⭐ الأكثر طلباً في عصير مكة</h2>
+          <p>اختيارات عملائنا المفضلة بأسعار <strong id="featuredBranchLabel">فرع سموحة 1</strong></p>
+        </div>
+      </div>
+      <div class="featured-rail" id="featuredRail"></div>
+    </section>
+
+    <!-- Sticky Search & Category Filter Bar -->
+    <section class="menu-controls" aria-label="البحث وتصفية المنيو">
+      <div class="search-filter-row">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="menuSearchInput" placeholder="ابحث عن عصير، كنافة دبي، مانجو، قشطوطة، بوريو...">
+        </div>
+        <div class="quick-filters" id="quickFilters">
+          <button type="button" class="qfilter-btn active" data-qf="all">الكل</button>
+          <button type="button" class="qfilter-btn" data-qf="featured">⭐ الأكثر طلباً</button>
+          <button type="button" class="qfilter-btn" data-qf="budget">💚 أقل من 40 ج</button>
+          <button type="button" class="qfilter-btn" data-qf="drinks">🥤 مشروبات فقط</button>
+          <button type="button" class="qfilter-btn" data-qf="sweets">🍮 حلويات وعلب</button>
+        </div>
+      </div>
+      <div class="cat-rail" id="categoryRail"></div>
+    </section>
+
+    <!-- Menu List Container -->
+    <section id="menuSection">
+      <div class="menu-meta-bar">
+        <span id="menuResultCount">جارٍ تحميل المنيو...</span>
+        <span id="menuActiveTierHint"></span>
+      </div>
+      <div id="menuContainer"></div>
+    </section>
+
+    <!-- All Branches Section -->
+    <section class="section-block" id="branchesSection">
+      <div class="section-head">
+        <div>
+          <h2>📍 فروع عصير مكة</h2>
+          <p>لكل فرع أسعاره الخاصة ورقم واتساب مباشر ورابط QR مستقل — اضغط على أي فرع لتفعيل منيوه فوراً</p>
+        </div>
+        <button type="button" class="mini-btn green" id="nearestBranchBtn2">🧭 تحديد أقرب فرع بالـ GPS</button>
+      </div>
+      <div class="branches-grid" id="branchesGrid"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo.webp" alt="شعار عصير مكة">
+        <div>
+          <strong style="font-size:17px;color:#fff;display:block">عصير مكة — Makka Juice Alexandria</strong>
+          <span style="font-size:13px;color:rgba(255,255,255,0.75)">الخط الساخن الموحد: <b dir="ltr">17370</b> · جميع الحقوق محفوظة © 2026</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://www.facebook.com/Makka.Juice" target="_blank" rel="noopener">صفحة فيسبوك الرسمية</a>
+        <a href="#branchesSection">الفروع والعناوين</a>
+        <a href="dashboard.html">👑 لوحة تحكم المالك</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Cart Pill -->
+  <div class="floating-cart-bar" id="floatingCartBar" role="button" tabindex="0" aria-label="عرض السلة">
+    <div class="fcb-info">
+      <span class="fcb-count" id="fcbCount">0</span>
+      <div>
+        <div id="fcbTotal">0 ج.م</div>
+        <div style="font-size:11.5px;opacity:0.82;font-weight:600" id="fcbBranchHint">سلة فرع سموحة 1</div>
+      </div>
+    </div>
+    <span class="fcb-cta">إتمام الطلب ←</span>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="التنقل السريع">
+    <a href="#top"><span class="ic">🏠</span>الرئيسية</a>
+    <a href="#menuSection"><span class="ic">🧃</span>المنيو</a>
+    <button type="button" id="mobileBranchBtn"><span class="ic">📍</span>الفروع</button>
+    <a class="nav-wa" id="mobileWaBtn" target="_blank" rel="noopener" href="#"><span class="ic">💬</span>واتساب</a>
+  </nav>
 </div>
 
-<main>
-<section class="card">
-<h2 id="curBranchName">الفرع المختار</h2>
-<p id="curBranchAddr"></p><div id="hoursPill"></div>
-<div id="offersBox"></div>
-<a class="wa-btn" id="waBtn" target="_blank" rel="noopener" href="https://wa.me/201000783581">💬 اطلب عبر واتساب: <span dir="ltr" id="curWa">01000783581</span></a>
-<div class="qrbox"><img id="qrImg" alt="QR رابط الفرع" width="150" height="150"><div><b>رابط الفرع المباشر (QR)</b><p style="font-size:13px;word-break:break-all" id="branchLink"></p><div class="rowflex"><button class="btn ghost" id="copyLink" type="button">نسخ الرابط</button><a class="btn ghost" id="mapLink" target="_blank" rel="noopener" href="#">📍 الموقع على الخريطة</a></div><p class="note">امسح الـ QR لفتح قائمة هذا الفرع مباشرة. إحداثيات GPS الدقيقة تُضاف من menu-config.js (lat/lng) لحساب أقرب فرع.</p></div></div>
-</section>
+<!-- Product Customization Modal -->
+<div class="modal-backdrop" id="productModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3 id="pmTitle">تخصيص الصنف</h3>
+      <button type="button" class="close-btn" data-close-modal="productModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="customizer-hero">
+        <img id="pmImg" src="" alt="">
+      </div>
+      <div>
+        <div class="opt-group-title">
+          <span>اختر الحجم</span>
+          <span style="color:var(--brand-green-700)">إجباري</span>
+        </div>
+        <div class="size-options-grid" id="pmSizes"></div>
+      </div>
+      <div id="pmAddonsWrap">
+        <div class="opt-group-title">
+          <span>إضافات لذيذة (اختياري)</span>
+          <span style="color:var(--ink-400)">اختر ما تحب</span>
+        </div>
+        <div class="addons-grid" id="pmAddons"></div>
+      </div>
+      <div class="form-field">
+        <label for="pmNotes">ملاحظات خاصة (اختياري)</label>
+        <input type="text" id="pmNotes" placeholder="مثال: سكر خفيف، ثلج زيادة، بدون قشطة...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="qty-stepper">
+        <button type="button" id="pmQtyDec">−</button>
+        <span id="pmQtyVal">1</span>
+        <button type="button" id="pmQtyInc">+</button>
+      </div>
+      <button type="button" class="btn-primary" id="pmAddBtn" style="flex:1">
+        إضافة للسلة · <span id="pmLineTotal">0 ج.م</span>
+      </button>
+    </div>
+  </div>
+</div>
 
-<section class="card" id="cartCard" style="display:none">
-<h2>🧺 سلة الفرع المختار</h2><div id="cartLines"></div>
-<div class="seg" role="group" aria-label="طريقة الاستلام"><button type="button" id="modeDelivery">🚚 توصيل</button><button type="button" id="modePickup">🏪 استلام من الفرع</button></div>
-<p class="note" id="feeNote"></p>
-<div class="rowflex"><b id="cartTotal"></b><button class="btn green" id="orderBtn" type="button">تأكيد الطلب عبر واتساب</button><button class="btn ghost" id="clearCart" type="button">إفراغ السلة</button></div>
-</section>
+<!-- Branch Selector Modal -->
+<div class="modal-backdrop" id="branchModal" role="dialog" aria-modal="true" aria-labelledby="bmTitle">
+  <div class="modal-panel wide">
+    <div class="modal-header">
+      <h3 id="bmTitle">📍 اختر أقرب فرع لك</h3>
+      <button type="button" class="close-btn" data-close-modal="branchModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="search" id="branchSearchInput" placeholder="ابحث باسم الفرع أو المنطقة (سموحة، ميامي، الساحل...)" style="flex:1;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:var(--r-pill)">
+        <button type="button" class="btn-primary" id="modalNearestBtn" style="padding:10px 16px;font-size:13px">🧭 أقرب فرع إليّ</button>
+      </div>
+      <div id="branchModalList" class="branches-grid"></div>
+    </div>
+  </div>
+</div>
 
-<section class="card">
-<h2>🧃 المنيو</h2><p id="menuHint">جارٍ تحميل الأسعار…</p>
-<div class="chips" id="catChips" style="margin-top:8px"></div>
-<div class="grid" id="itemsGrid"></div>
-</section>
+<!-- QR Code Modal -->
+<div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3 id="qrTitle">📱 كود QR ورابط الفرع المباشر</h3>
+      <button type="button" class="close-btn" data-close-modal="qrModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="qr-preview-box">
+        <strong id="qrBranchLabel" style="font-size:18px;color:var(--brand-green-900)">فرع سموحة 1</strong>
+        <p style="font-size:13px;color:var(--ink-500)">امسح الكود بكاميرا الموبايل لفتح منيو وأسعار هذا الفرع مباشرة</p>
+        <img id="qrModalImg" src="" alt="QR Code للفرع">
+        <div class="qr-url-code" id="qrUrlText"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+          <button type="button" class="btn-primary" id="copyQrLinkBtn">📋 نسخ رابط الفرع</button>
+          <a class="mini-btn" id="openQrMapBtn" target="_blank" rel="noopener" href="#">🗺️ الموقع على الخريطة</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-<section class="card" id="branchesSec">
-<h2>📍 فروع عصير مكة</h2><p>اختر فرعك — لكل فرع رابعه وQR الخاص به وأسعاره (إسكندرية أساسي، والساحل بأسعار الساحل).</p>
-<div class="branch-grid" id="branchGrid"></div>
-</section>
-</main>
+<!-- Slide-Over Cart & WhatsApp Checkout Drawer -->
+<div class="drawer-backdrop" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+  <div class="drawer-panel">
+    <div class="modal-header">
+      <div>
+        <h3 id="cartDrawerTitle">🧺 سلة الطلبات</h3>
+        <span style="font-size:12.5px;color:var(--brand-green-700);font-weight:800" id="cartBranchSubtitle">فرع سموحة 1</span>
+      </div>
+      <button type="button" class="close-btn" id="closeCartBtn" aria-label="إغلاق السلة">×</button>
+    </div>
+    <div class="modal-body" id="cartDrawerBody">
+      <div class="cart-items-list" id="cartItemsList"></div>
 
-<footer>🧃 عصير مكة — Makka Juice Alexandria · الخط الساخن <span dir="ltr">17370</span><br><a href="https://www.facebook.com/Makka.Juice" target="_blank" rel="noopener" style="color:#d81b60;font-weight:800">صفحتنا على فيسبوك</a> · <a href="dashboard.html" style="color:#d81b60;font-weight:800">لوحة المالك — كل الفروع</a><br>التصميم مستوحى من إعلانات عصير مكة على فيسبوك · البيانات من menu.json (apps_menu.xlsx)</footer>
+      <div id="cartCheckoutFields">
+        <div>
+          <div class="opt-group-title"><span>طريقة الاستلام</span></div>
+          <div class="seg-control">
+            <button type="button" class="seg-btn active" id="modeDeliveryBtn">🚚 توصيل للعنوان</button>
+            <button type="button" class="seg-btn" id="modePickupBtn">🏪 استلام من الفرع</button>
+          </div>
+        </div>
 
-<nav class="bottom">
-<a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false"><span>🏠</span>الرئيسية</a>
-<a href="#branchesSec"><span>📍</span>الفروع</a>
-<a class="wa" id="waNav" target="_blank" rel="noopener" href="https://wa.me/201000783581"><span>💬</span>واتساب</a>
-<a href="tel:17370"><span>📞</span>17370</a>
-</nav>
+        <div class="form-field" style="margin-top:12px">
+          <label for="custName">الاسم</label>
+          <input type="text" id="custName" placeholder="اكتب اسمك">
+        </div>
+        <div class="form-field" style="margin-top:10px">
+          <label for="custPhone">رقم الموبايل</label>
+          <input type="tel" id="custPhone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right">
+        </div>
+        <div class="form-field" id="custAddressWrap" style="margin-top:10px">
+          <label for="custAddress">عنوان التوصيل بالتفصيل</label>
+          <textarea id="custAddress" rows="2" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة..."></textarea>
+        </div>
 
-<script src="menu-config.js?v=3"></script>
-<script>
-(function(){
-var cfg=window.MAKKA_CONFIG||{branches:[]};
-var sel=document.getElementById('branchSelect'),grid=document.getElementById('branchGrid'),nameEl=document.getElementById('curBranchName'),addrEl=document.getElementById('curBranchAddr'),waEl=document.getElementById('curWa'),waBtn=document.getElementById('waBtn'),waNav=document.getElementById('waNav'),qrImg=document.getElementById('qrImg'),branchLinkEl=document.getElementById('branchLink'),mapLink=document.getElementById('mapLink'),hoursPill=document.getElementById('hoursPill'),offersBox=document.getElementById('offersBox'),regionBadge=document.getElementById('regionBadge'),searchEl=document.getElementById('search'),chipsEl=document.getElementById('catChips'),itemsEl=document.getElementById('itemsGrid'),hintEl=document.getElementById('menuHint'),cartCard=document.getElementById('cartCard'),cartLines=document.getElementById('cartLines'),cartTotal=document.getElementById('cartTotal'),feeNote=document.getElementById('feeNote');
-var current=null,items=[],curCat='الكل',mode='pickup';
-function waNum(n){var d=String(n||'').replace(/[^0-9]/g,'');if(d.charAt(0)==='0')d='20'+d;return d;}
-function waLink(n,txt){return 'https://wa.me/'+waNum(n)+(txt?'?text='+encodeURIComponent(txt):'');}
-function branchUrl(b){return location.origin+location.pathname.replace(/[^\/]*$/,'')+'?branch='+b.id;}
-function hoursStatus(b){if(!b.open||!b.close)return {cls:'unknown',txt:'ساعات العمل بانتظار التحديث من الإعدادات'};var n=new Date(),cur=n.getHours()*60+n.getMinutes();function m(s){var p=String(s).split(':');return (+p[0])*60+(+p[1]||0);}var o=m(b.open),c=m(b.close);var open=c>o?(cur>=o&&cur<c):(cur>=o||cur<c);return {cls:open?'open':'closed',txt:(open?'🟢 مفتوح الآن':'🔴 مغلق الآن')+' · '+b.open+' - '+b.close};}
-function loadCart(id){try{return JSON.parse(localStorage.getItem('makka-cart-'+id)||'[]');}catch(e){return[];}}
-function saveCart(id,c){try{localStorage.setItem('makka-cart-'+id,JSON.stringify(c));}catch(e){}}
-function renderCart(){
- if(!current)return;var c=loadCart(current.id);
- document.getElementById('modeDelivery').classList.toggle('sel',mode==='delivery');document.getElementById('modePickup').classList.toggle('sel',mode==='pickup');
- if(!c.length){cartCard.style.display='none';return;}cartCard.style.display='block';
- var total=0,html='';
- c.forEach(function(x,i){total+=x.price*x.qty;html+='<div class="cartline"><span>'+x.name+' ('+x.price+' ج) × '+x.qty+'</span><span><button type="button" data-dec="'+i+'" class="btn ghost" style="padding:4px 10px">−</button> <button type="button" data-inc="'+i+'" class="btn ghost" style="padding:4px 10px">+</button></span></div>';});
- cartLines.innerHTML=html;
- cartLines.querySelectorAll('[data-inc]').forEach(function(b){b.onclick=function(){var cc=loadCart(current.id);cc[+b.dataset.inc].qty++;saveCart(current.id,cc);renderCart();};});
- cartLines.querySelectorAll('[data-dec]').forEach(function(b){b.onclick=function(){var cc=loadCart(current.id);var i=+b.dataset.dec;cc[i].qty--;if(cc[i].qty<1)cc.splice(i,1);saveCart(current.id,cc);renderCart();};});
- var fee=0;if(mode==='delivery'){fee=(typeof current.deliveryFee==='number')?current.deliveryFee:0;feeNote.textContent=(typeof current.deliveryFee==='number')?'رسوم التوصيل: '+fee+' ج (من إعدادات الفرع)':'رسوم التوصيل تُحدد عند التأكيد — عدّل deliveryFee في إعدادات الفرع.';}else feeNote.textContent='الاستلام من الفرع — بدون رسوم توصيل.';
- cartTotal.textContent='الإجمالي: '+(total+fee)+' ج'+(mode==='delivery'&&typeof current.deliveryFee!=='number'?' (بدون رسوم التوصيل)':'');
-}
-function addToCart(name,price){if(!current)return;var c=loadCart(current.id);var f=null;c.forEach(function(x){if(x.name===name&&x.price===price)f=x;});if(f)f.qty++;else c.push({name:name,price:price,qty:1});saveCart(current.id,c);renderCart();}
-document.getElementById('modeDelivery').onclick=function(){mode='delivery';renderCart();};
-document.getElementById('modePickup').onclick=function(){mode='pickup';renderCart();};
-document.getElementById('clearCart').onclick=function(){if(current){saveCart(current.id,[]);renderCart();}};
-document.getElementById('orderBtn').onclick=function(){
- if(!current)return;var c=loadCart(current.id);if(!c.length)return;var total=0,lines=['طلب جديد — عصير مكة','الفرع: '+current.name,'طريقة الاستلام: '+(mode==='delivery'?'توصيل':'استلام من الفرع'),''];
- c.forEach(function(x){total+=x.price*x.qty;lines.push('- '+x.name+' ('+x.price+' ج) × '+x.qty);});
- var fee=(mode==='delivery'&&typeof current.deliveryFee==='number')?current.deliveryFee:0;lines.push('','الإجمالي: '+(total+fee)+' ج');
- try{var k='makka-orders-'+current.id;var arr=JSON.parse(localStorage.getItem(k)||'[]');arr.push({at:new Date().toISOString(),branch:current.id,mode:mode,items:c,total:total+fee});localStorage.setItem(k,JSON.stringify(arr));}catch(e){}
- window.open(waLink(current.whatsapp,lines.join('\n')),'_blank');
-};
-function parseMenu(data){
- var out=[];
- (data||[]).forEach(function(sheet){
-  (sheet.rows||[]).forEach(function(row){
-   var segs=[],cur=[];
-   (row||[]).forEach(function(cell){if(cell===null||cell===undefined||String(cell).trim()===''){if(cur.length){segs.push(cur);cur=[];}}else cur.push(String(cell).trim());});
-   if(cur.length)segs.push(cur);
-   var valid=segs.filter(function(s){return s.length>=2&&/[0-9]/.test(s.slice(1).join(' '))&&s[0].length>1&&!/الصنف|اسكندرية|الساحل|Apps/.test(s[0])&&s[0].indexOf('%')<0;});
-   if(!valid.length)return;
-   var f=valid[0],l=valid[valid.length-1];
-   out.push({cat:sheet.sheet,name:f[0],alex:f.slice(1).join(' | '),sahel:l.slice(1).join(' | ')});
-  });
- });
- return out;
-}
-function tokens(p){var m=String(p||'').match(/[0-9]+(?:\.[0-9]+)?/g);return m||[];}
-function renderItems(){
- if(!current)return;var region=current.priceRegion==='sahel'?'sahel':'alex';
- regionBadge.textContent=current.priceRegion==='sahel'?'🌊 أسعار الساحل الشمالي':'🏙️ أسعار الإسكندرية';
- var q=(searchEl.value||'').trim();
- var list=items.filter(function(it){return (curCat==='الكل'||it.cat===curCat)&&(!q||it.name.indexOf(q)>-1);});
- hintEl.textContent=list.length?('عدد الأصناف المعروضة: '+list.length+' — الأسعار حسب فرع '+current.name+' ('+(region==='sahel'?'الساحل':'إسكندرية')+')'):'لا توجد أصناف مطابقة.';
- itemsEl.innerHTML='';
- list.slice(0,300).forEach(function(it){
-  var prices=it[region]||it.alex||it.sahel;var toks=tokens(prices);
-  var d=document.createElement('div');d.className='item';
-  d.innerHTML='<b></b><div style="color:#b07a3a;font-size:12.5px;margin-top:2px;font-weight:700"></div><div class="prices"></div><div class="addrow"></div>';
-  d.querySelector('b').textContent=it.name;d.querySelector('div').textContent=it.cat;d.querySelector('.prices').textContent=toks.length?toks.join(' / ')+' ج':'السعر بانتظار التحديث';
-  var row=d.querySelector('.addrow');
-  toks.slice(0,6).forEach(function(t){var b=document.createElement('button');b.type='button';b.className='add';b.textContent='+ '+t+' ج';b.onclick=function(){addToCart(it.name,parseFloat(t));};row.appendChild(b);});
-  itemsEl.appendChild(d);
- });
-}
-function renderCats(){var cats=['الكل'];items.forEach(function(it){if(cats.indexOf(it.cat)<0)cats.push(it.cat);});chipsEl.innerHTML='';cats.forEach(function(c){var b=document.createElement('button');b.type='button';b.className='chip'+(c===curCat?' sel':'');b.textContent=c;b.onclick=function(){curCat=c;renderCats();renderItems();};chipsEl.appendChild(b);});}
-function apply(b,scroll){
- if(!b)return;current=b;
- nameEl.textContent='فرع '+b.name;addrEl.textContent=b.address||'';waEl.textContent=b.whatsapp||'';
- waBtn.href=waLink(b.whatsapp,'مرحباً عصير مكة — فرع '+b.name);waNav.href=waBtn.href;
- var hs=hoursStatus(b);hoursPill.innerHTML='<span class="pill '+hs.cls+'"></span>';hoursPill.querySelector('span').textContent=hs.txt;
- offersBox.innerHTML='';(b.offers||[]).forEach(function(o){var d=document.createElement('div');d.className='offer';d.textContent=typeof o==='string'?o:((o.title||'')+(o.text?' — '+o.text:''));offersBox.appendChild(d);});
- var url=branchUrl(b);branchLinkEl.textContent=url;qrImg.src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data='+encodeURIComponent(url);
- mapLink.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('عصير مكة '+b.name+' '+(b.address||''));
- sel.value=b.id;try{localStorage.setItem('makka-branch',b.id);}catch(e){}
- grid.querySelectorAll('.branch').forEach(function(c){c.classList.toggle('sel',c.dataset.id===b.id);});
- renderItems();renderCart();
- if(scroll)window.scrollTo({top:0,behavior:'smooth'});
-}
-cfg.branches.forEach(function(b){
- var o=document.createElement('option');o.value=b.id;o.textContent=b.name+' — '+(b.address||'');sel.appendChild(o);
- var btn=document.createElement('button');btn.type='button';btn.className='branch';btn.dataset.id=b.id;
- btn.innerHTML='<b></b><span></span><span class="num"></span><span class="st"></span><span class="links"><a target="_blank" rel="noopener">الموقع</a><button type="button">رابط الفرع</button></span>';
- btn.querySelector('b').textContent=b.name;btn.querySelector('span').textContent=b.address||'';btn.querySelector('.num').textContent=b.whatsapp||'';
- var hs=hoursStatus(b);var st=btn.querySelector('.st');st.textContent=hs.txt;
- var a=btn.querySelector('.links a');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('عصير مكة '+b.name+' '+(b.address||''));
- var lb=btn.querySelector('.links button');lb.onclick=function(ev){ev.stopPropagation();var u=branchUrl(b);if(navigator.clipboard)navigator.clipboard.writeText(u);lb.textContent='تم النسخ';setTimeout(function(){lb.textContent='رابط الفرع';},1500);};
- btn.addEventListener('click',function(){apply(b,true);});
- grid.appendChild(btn);
-});
-sel.addEventListener('change',function(){var b=cfg.branches.filter(function(x){return x.id===sel.value;})[0];apply(b,false);});
-searchEl.addEventListener('input',renderItems);
-document.getElementById('copyLink').onclick=function(){if(current&&navigator.clipboard)navigator.clipboard.writeText(branchUrl(current));this.textContent='تم نسخ الرابط';};
-document.getElementById('nearestBtn').onclick=function(){
- var msg=document.getElementById('nearestMsg');
- if(!navigator.geolocation){msg.textContent='المتصفح لا يدعم تحديد الموقع.';return;}
- msg.textContent='جارٍ تحديد موقعك…';
- navigator.geolocation.getCurrentPosition(function(pos){
-  var withCoords=cfg.branches.filter(function(b){return typeof b.lat==='number'&&typeof b.lng==='number';});
-  if(!withCoords.length){msg.textContent='أقرب فرع: إحداثيات الفروع (lat/lng) بانتظار إضافتها في menu-config.js — استخدم روابط الموقع أسفل كل فرع.';return;}
-  function dist(b){var R=6371,dLat=(b.lat-pos.coords.latitude)*Math.PI/180,dLng=(b.lng-pos.coords.longitude)*Math.PI/180;var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(pos.coords.latitude*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);return 2*R*Math.asin(Math.sqrt(a));}
-  withCoords.sort(function(x,y){return dist(x)-dist(y);});var n=withCoords[0];msg.textContent='أقرب فرع: '+n.name+' ('+dist(n).toFixed(1)+' كم)';apply(n,true);
- },function(){msg.textContent='تعذّر تحديد الموقع — فعّل GPS أو اختر فرعك يدوياً.';});
-};
-fetch('menu.json?v=3').then(function(r){return r.json();}).then(function(data){items=parseMenu(data);renderCats();}).catch(function(){hintEl.textContent='تعذّر تحميل بيانات المنيو (menu.json).';}).then(function(){
- var q=new URLSearchParams(location.search).get('branch');var saved=null;try{saved=localStorage.getItem('makka-branch');}catch(e){}
- var first=cfg.branches.filter(function(x){return x.id===q;})[0]||cfg.branches.filter(function(x){return x.id===saved;})[0]||cfg.branches[0];
- apply(first,false);
-});
-})();
-</script>
+        <div class="form-field" style="margin-top:10px">
+          <label for="promoCodeInput">كود الخصم (اختياري)</label>
+          <div class="promo-input-row">
+            <input type="text" id="promoCodeInput" placeholder="مثال: MAKKA10">
+            <button type="button" class="mini-btn green" id="applyPromoBtn">تطبيق</button>
+          </div>
+          <small id="promoFeedback" style="font-size:12px;font-weight:700"></small>
+        </div>
+
+        <div class="summary-box" style="margin-top:14px" id="cartSummaryBox"></div>
+      </div>
+    </div>
+    <div class="modal-footer" id="cartDrawerFooter">
+      <button type="button" class="mini-btn" id="clearCartBtn">🗑️ إفراغ</button>
+      <button type="button" class="btn-wa" id="submitOrderWaBtn" style="flex:1">
+        💬 إرسال الطلب عبر واتساب الفرع
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="menu-config.js?v=2026.1"></script>
+<script src="js/store.js?v=2026.1"></script>
+<script src="js/menu-app.js?v=2026.1"></script>
 </body>
 </html>

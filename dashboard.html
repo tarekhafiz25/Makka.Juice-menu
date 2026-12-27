@@ -1,47 +1,459 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لوحة مالك عصير مكة — كل الفروع</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,Tahoma,Arial,sans-serif;background:#f4f4f2;color:#1c1c1c;padding:18px}
-.wrap{max-width:1000px;margin:0 auto}h1{font-size:24px;margin-bottom:4px}.sub{color:#666;font-size:14px;line-height:1.7;margin-bottom:14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.stat{background:#141414;color:#fff;border-radius:14px;padding:16px}.stat b{display:block;font-size:24px;margin-top:4px}.stat span{color:#aaa;font-size:13px}
-.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid #eee;text-align:right}th{color:#888;font-weight:700}
-.btn{display:inline-block;background:#141414;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px;text-decoration:none}.btn.ghost{background:#fff;color:#141414;border:1.5px solid #ddd}.btn.green{background:#128c4a}
-.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}.pill.open{background:#e6f7ec;color:#128c4a}.pill.closed{background:#fdecec;color:#c81e1e}.pill.unknown{background:#fff4d6;color:#8a6d00}
-.note{font-size:12.5px;color:#888;line-height:1.8;margin-top:8px}.orders{font-size:13px;color:#555;line-height:1.9;margin-top:6px;max-height:180px;overflow:auto}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>👑 لوحة تحكم مالك عصير مكة — Makka Juice Alexandria</title>
+  <meta name="description" content="لوحة المالك المتقدمة لإدارة فروع عصير مكة، الأسعار، أرقام الواتساب، المنيو، الطلبات والإحصائيات.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.1">
+  <link rel="stylesheet" href="css/dashboard.css?v=2026.1">
 </head>
-<body><div class="wrap">
-<h1>👑 لوحة مالك عصير مكة — Makka Juice Alexandria</h1>
-<p class="sub">كل فرع له أمواله وإحصائياته المنفصلة. البيانات تُحفظ محلياً على هذا الجهاز (localStorage) من طلبات المنيو المرسلة عبر واتساب، ولكل فرع مفتاح مستقل. الخط الساخن: <b dir="ltr">17370</b></p>
-<div class="stats" id="totals"></div>
-<div class="card"><h2 style="font-size:18px;margin-bottom:8px">كل الفروع — إحصائيات منفصلة لكل فرع</h2>
-<div style="overflow-x:auto"><table><thead><tr><th>الفرع</th><th>منطقة الأسعار</th><th>الحالة</th><th>واتساب</th><th>عدد الطلبات</th><th>إجمالي الفرع (ج)</th><th>متوسط الطلب</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note">تعديل الواتساب والساعات والعروض ورسوم التوصيل والإحداثيات يتم من ملف menu-config.js في المستودع — كل فرع له حقوله الخاصة.</p></div>
-<div class="card"><h2 style="font-size:18px;margin-bottom:6px">تفاصيل فرع</h2><p class="sub" id="detailTitle">اختر فرعاً من الجدول أعلاه</p><div class="orders" id="detailBody"></div></div>
-<p><a class="btn ghost" href="index.html">← عودة للمنيو</a></p>
+<body>
+<div class="dash-layout">
+
+  <!-- Sidebar Navigation -->
+  <aside class="dash-sidebar">
+    <div class="dash-brand">
+      <img src="assets/logo.webp" alt="عصير مكة">
+      <div>
+        <strong>لوحة المالك</strong>
+        <span>Makka Juice Alexandria</span>
+      </div>
+    </div>
+
+    <nav class="dash-nav" id="dashNav" aria-label="أقسام لوحة التحكم">
+      <button type="button" class="dash-nav-btn active" data-tab="overview">
+        <span>📊 نظرة عامة والتحليلات</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="branches">
+        <span>📍 الفروع والواتساب</span>
+        <span class="badge" id="navBranchCount">11</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="menu">
+        <span>🧃 المنيو وأسعار الفروع</span>
+        <span class="badge" id="navMenuCount">453</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="orders">
+        <span>🧾 سجل الطلبات المباشر</span>
+        <span class="badge" id="navOrderCount">0</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="promos">
+        <span>🎁 العروض وأكواد الخصم</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="publish">
+        <span>🚀 التصدير وأكواد QR</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="sidebar-link-btn" href="index.html" target="_blank">🧃 فتح منيو العملاء ↗</a>
+      <button type="button" class="sidebar-link-btn" id="sidebarExportConfigBtn">💾 تصدير menu-config.js</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="dash-main">
+    <header class="dash-topbar">
+      <div>
+        <h1 id="pageTitle">📊 نظرة عامة والتحليلات التنفيذية</h1>
+        <p id="pageSubtitle">متابعة فورية لمبيعات كل فرع، الطلبات، الأسعار، وأرقام الواتساب — الخط الساخن <b dir="ltr">17370</b></p>
+      </div>
+      <div class="topbar-controls">
+        <select class="ctrl-select" id="globalBranchFilter" aria-label="تصفية حسب الفرع"></select>
+        <select class="ctrl-select" id="globalRangeFilter" aria-label="الفترة الزمنية">
+          <option value="all">كل الأوقات</option>
+          <option value="today">اليوم فقط</option>
+          <option value="7d">آخر 7 أيام</option>
+          <option value="30d">آخر 30 يوم</option>
+        </select>
+        <button type="button" class="btn btn-mango" id="seedDemoBtn">✨ تحميل بيانات تجريبية</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: EXECUTIVE OVERVIEW & ANALYTICS -->
+    <section class="tab-panel active" id="tab-overview">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="dash-grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>🏆 مبيعات وطلبات كل فرع</h2>
+              <span class="sub">مقارنة مباشرة بين جميع الفروع بالـ ج.م</span>
+            </div>
+          </div>
+          <div class="bar-chart" id="branchRevenueChart"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>🚚 التوصيل مقابل الاستلام</h2>
+              <span class="sub">توزيع طريقة استلام الطلبات</span>
+            </div>
+          </div>
+          <div class="donut-wrap" id="modeDonutChart"></div>
+        </div>
+      </div>
+
+      <div class="dash-grid-equal">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>📈 اتجاه المبيعات (آخر 7 أيام)</h2>
+              <span class="sub">إجمالي الإيرادات اليومية بالـ ج.م</span>
+            </div>
+          </div>
+          <div class="svg-chart-wrap" id="dailyTrendChart"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>🔥 الأصناف الأكثر مبيعاً</h2>
+              <span class="sub">أعلى 8 منتجات تحقيقاً للطلبات</span>
+            </div>
+          </div>
+          <div class="bar-chart" id="topItemsChart"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>📋 ملخص أداء الفروع</h2>
+            <span class="sub">إحصائيات مالية منفصلة لكل فرع مع تصدير سريع</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportOverviewCsvBtn">📥 تصدير Excel (CSV)</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الفرع</th>
+                <th>قائمة الأسعار</th>
+                <th>الحالة</th>
+                <th>واتساب الفرع</th>
+                <th>الطلبات</th>
+                <th>المبيعات</th>
+                <th>متوسط الطلب</th>
+                <th>روابط سريعة</th>
+              </tr>
+            </thead>
+            <tbody id="overviewBranchTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BRANCHES & WHATSAPP MANAGER -->
+    <section class="tab-panel" id="tab-branches">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>📍 إدارة الفروع وأرقام الواتساب وقوائم الأسعار</h2>
+            <span class="sub">أي تعديل ينعكس فوراً في منيو العملاء ويمكن تصديره إلى menu-config.js</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-green" id="addBranchBtn">➕ إضافة فرع جديد</button>
+            <button type="button" class="btn btn-ghost" id="resetBranchesBtn">↺ استعادة الافتراضي</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الفرع والمنطقة</th>
+                <th>العنوان</th>
+                <th>رقم الواتساب</th>
+                <th>قائمة الأسعار</th>
+                <th>التوصيل</th>
+                <th>ساعات العمل</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="branchesManagerTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MENU & PER-BRANCH PRICE MANAGER -->
+    <section class="tab-panel" id="tab-menu">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>🧃 إدارة المنيو وتعديل أسعار كل فرع على حدة</h2>
+            <span class="sub">اختر الفرع وعدّل أسعار أي حجم (ربل / شوب / شبح / زجاجة) أو حالة التوفر فوراً</span>
+          </div>
+          <button type="button" class="btn btn-green" id="addNewItemBtn">➕ إضافة صنف جديد</button>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+          <select class="ctrl-select" id="menuEditBranchSelect" aria-label="اختر الفرع لتعديل أسعاره"></select>
+          <select class="ctrl-select" id="menuEditCatSelect" aria-label="تصفية القسم"></select>
+          <input type="search" class="ctrl-input" id="menuEditSearch" placeholder="🔍 ابحث باسم الصنف..." style="flex:1;min-width:200px">
+          <button type="button" class="btn btn-mango btn-sm" id="bulkPriceBtn">⚡ تعديل جماعي %</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="clearBranchOverridesBtn">↺ استعادة أسعار الإكسيل</button>
+        </div>
+
+        <div id="menuEditStatusBar" style="font-size:13px;font-weight:700;color:var(--brand-green-800);margin-bottom:10px"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الصورة</th>
+                <th>الصنف والقسم</th>
+                <th>الأسعار في هذا الفرع (تعديل فوري)</th>
+                <th>الأكثر طلباً</th>
+                <th>التوفر في الفرع</th>
+              </tr>
+            </thead>
+            <tbody id="menuManagerTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LIVE ORDERS LOG -->
+    <section class="tab-panel" id="tab-orders">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>🧾 سجل الطلبات المباشر</h2>
+            <span class="sub">كل طلب يتم إرساله من منيو العملاء يُسجَّل تلقائياً حسب الفرع</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-green btn-sm" id="exportOrdersCsvBtn">📥 تصدير Excel (CSV)</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clearDemoOrdersBtn">🗑️ مسح التجريبي</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <input type="search" class="ctrl-input" id="orderSearchInput" placeholder="🔍 ابحث برقم الطلب أو اسم العميل أو الموبايل..." style="flex:1;min-width:220px">
+          <select class="ctrl-select" id="orderStatusFilter">
+            <option value="all">كل الحالات</option>
+            <option value="new">🆕 جديد</option>
+            <option value="preparing">🥤 قيد التحضير</option>
+            <option value="completed">✅ مكتمل</option>
+            <option value="cancelled">❌ ملغي</option>
+          </select>
+          <select class="ctrl-select" id="orderModeFilter">
+            <option value="all">توصيل واستلام</option>
+            <option value="delivery">🚚 توصيل</option>
+            <option value="pickup">🏪 استلام</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>رقم الطلب</th>
+                <th>الوقت</th>
+                <th>الفرع</th>
+                <th>العميل</th>
+                <th>الاستلام</th>
+                <th>الأصناف</th>
+                <th>الإجمالي</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PROMOS & OFFERS -->
+    <section class="tab-panel" id="tab-promos">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>🎁 أكواد الخصم والعروض الترويجية</h2>
+            <span class="sub">تظهر العروض المفعلة تلقائياً في أعلى منيو العملاء حسب الفرع</span>
+          </div>
+          <button type="button" class="btn btn-green" id="addPromoBtn">➕ إضافة كود خصم</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الكود</th>
+                <th>العنوان والوصف</th>
+                <th>قيمة الخصم</th>
+                <th>الحد الأدنى</th>
+                <th>النطاق</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="promosTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: EXPORT, PUBLISH & QR PRINT SHEET -->
+    <section class="tab-panel" id="tab-publish">
+      <div class="panel-card no-print">
+        <div class="panel-head">
+          <div>
+            <h2>🚀 نشر التعديلات على GitHub Pages والنسخ الاحتياطي</h2>
+            <span class="sub">التعديلات تُحفظ وتظهر فوراً على هذا الجهاز — ولنشرها لكل عملاء الإنترنت ارفع الملفات المصدّرة لمستودع GitHub</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn btn-green" id="pubExportConfigBtn">⬇️ تحميل menu-config.js المحدث</button>
+          <button type="button" class="btn btn-mango" id="pubExportMenuBtn">⬇️ تحميل data/menu-data.json المحدث</button>
+          <button type="button" class="btn btn-ghost" id="pubExportAllCsvBtn">📥 تصدير كل الطلبات Excel CSV</button>
+          <button type="button" class="btn btn-ghost" id="printQrSheetBtn">🖨️ طباعة أكواد QR لكل الفروع</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>📱 ورقة أكواد QR الجاهزة للطباعة — جميع الفروع</h2>
+            <span class="sub">يمكن طباعة الورقة وتوزيعها على طاولات وفاترينات كل فرع</span>
+          </div>
+        </div>
+        <div class="qr-sheet-grid" id="qrSheetGrid"></div>
+      </div>
+    </section>
+  </main>
 </div>
-<script src="menu-config.js?v=2"></script>
-<script>
-(function(){
-var cfg=window.MAKKA_CONFIG||{branches:[]};
-function orders(id){try{return JSON.parse(localStorage.getItem('makka-orders-'+id)||'[]');}catch(e){return[];}}
-function status(b){if(!b.open||!b.close)return{cls:'unknown',txt:'ساعات بانتظار التحديث'};var n=new Date(),cur=n.getHours()*60+n.getMinutes();function m(s){var p=String(s).split(':');return(+p[0])*60+(+p[1]||0);}var o=m(b.open),c=m(b.close);var open=c>o?(cur>=o&&cur<c):(cur>=o||cur<c);return{cls:open?'open':'closed',txt:open?'مفتوح':'مغلق'};}
-var grand={n:0,money:0};var rowsHtml='';
-cfg.branches.forEach(function(b,i){
- var o=orders(b.id),money=0;o.forEach(function(x){money+=(+x.total||0);});grand.n+=o.length;grand.money+=money;
- var avg=o.length?Math.round(money/o.length):0;var st=status(b);
- rowsHtml+='<tr><td><b></b><br><span style="color:#888;font-size:12px"></span></td><td>'+(b.priceRegion==='sahel'?'الساحل':'إسكندرية')+'</td><td><span class="pill '+st.cls+'">'+st.txt+'</span></td><td dir="ltr" style="text-align:right">'+(b.whatsapp||'')+'</td><td>'+o.length+'</td><td><b>'+money.toLocaleString('ar-EG')+' ج</b></td><td>'+avg+' ج</td><td style="white-space:nowrap"><button class="btn" data-detail="'+i+'">التفاصيل</button> <button class="btn ghost" data-csv="'+i+'">CSV</button> <a class="btn green" href="index.html?branch='+b.id+'">المنيو</a></td></tr>';
-});
-document.getElementById('totals').innerHTML='<div class="stat"><span>إجمالي كل الفروع — طلبات</span><b>'+grand.n+'</b></div><div class="stat"><span>إجمالي كل الفروع — أموال</span><b>'+grand.money.toLocaleString('ar-EG')+' ج</b></div><div class="stat"><span>عدد الفروع</span><b>'+cfg.branches.length+'</b></div>';
-var tb=document.getElementById('rows');tb.innerHTML=rowsHtml;
-cfg.branches.forEach(function(b,i){var tr=tb.rows[i];tr.cells[0].querySelector('b').textContent=b.name;tr.cells[0].querySelector('span').textContent=b.address||'';});
-tb.querySelectorAll('[data-detail]').forEach(function(btn){btn.onclick=function(){var b=cfg.branches[+btn.dataset.detail];var o=orders(b.id);document.getElementById('detailTitle').textContent='فرع '+b.name+' — '+o.length+' طلب';var h=o.length?'':'لا توجد طلبات مسجلة بعد على هذا الجهاز.';o.slice().reverse().forEach(function(x){h+='<div>'+new Date(x.at).toLocaleString('ar-EG')+' · '+(x.mode==='delivery'?'توصيل':'استلام')+' · '+x.items.map(function(it){return it.name+' ×'+it.qty;}).join('، ')+' · <b>'+x.total+' ج</b></div>';});document.getElementById('detailBody').innerHTML=h;};});
-tb.querySelectorAll('[data-csv]').forEach(function(btn){btn.onclick=function(){var b=cfg.branches[+btn.dataset.csv];var o=orders(b.id);var csv='date,branch,mode,total\n'+o.map(function(x){return [x.at,b.id,x.mode,x.total].join(',');}).join('\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='makka-'+b.id+'.csv';a.click();};});
-})();
-</script></body></html>
+
+<!-- Branch Edit/Add Modal -->
+<div class="modal-backdrop" id="branchEditModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3 id="beModalTitle">تعديل بيانات الفرع</h3>
+      <button type="button" class="close-btn" data-close-modal="branchEditModal">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="beId">
+      <div class="form-grid-2">
+        <div class="form-group"><label>اسم الفرع *</label><input id="beName" placeholder="مثال: سموحة 1"></div>
+        <div class="form-group"><label>المحافظة / المنطقة</label><input id="beZone" placeholder="الإسكندرية"></div>
+      </div>
+      <div class="form-group"><label>العنوان التفصيلي</label><input id="beAddress" placeholder="الشارع وأقرب علامة مميزة"></div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>رقم واتساب الفرع *</label><input id="beWhatsapp" dir="ltr" placeholder="010xxxxxxxx"></div>
+        <div class="form-group">
+          <label>قائمة الأسعار الخاصة بالفرع</label>
+          <select id="bePriceTier"></select>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>رسوم التوصيل (ج.م)</label><input type="number" id="beDeliveryFee" min="0" value="20"></div>
+        <div class="form-group"><label>الحد الأدنى للطلب (ج.م)</label><input type="number" id="beMinOrder" min="0" value="50"></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>ساعة الفتح</label><input type="time" id="beOpen" value="09:00"></div>
+        <div class="form-group"><label>ساعة الإغلاق</label><input type="time" id="beClose" value="02:00"></div>
+      </div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px"><input type="checkbox" id="beIs24h"> مفتوح 24 ساعة</label>
+        <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px"><input type="checkbox" id="beActive" checked> الفرع نشط ومفعل</label>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>خط العرض (Latitude)</label><input type="number" step="any" id="beLat" dir="ltr" placeholder="31.2156"></div>
+        <div class="form-group"><label>خط الطول (Longitude)</label><input type="number" step="any" id="beLng" dir="ltr" placeholder="29.9553"></div>
+      </div>
+      <div class="form-group"><label>عرض خاص بالفرع (اختياري)</label><input id="beOffer" placeholder="مثال: توصيل سريع خلال 30 دقيقة"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" data-close-modal="branchEditModal">إلغاء</button>
+      <button type="button" class="btn btn-green" id="saveBranchModalBtn">💾 حفظ بيانات الفرع</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add New Menu Item Modal -->
+<div class="modal-backdrop" id="newItemModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>➕ إضافة صنف جديد للمنيو</h3>
+      <button type="button" class="close-btn" data-close-modal="newItemModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <div class="form-group"><label>اسم الصنف *</label><input id="niName" placeholder="مثال: مانجو بالفسدق سبيشيال"></div>
+        <div class="form-group"><label>القسم *</label><select id="niCategory"></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>سعر ربل (إسكندرية)</label><input type="number" id="niRabl" placeholder="اختياري"></div>
+        <div class="form-group"><label>سعر شوب (إسكندرية) *</label><input type="number" id="niShob" placeholder="مثال: 65"></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>سعر شبح (إسكندرية)</label><input type="number" id="niShabah" placeholder="مثال: 85"></div>
+        <div class="form-group"><label>سعر زجاجة (إسكندرية)</label><input type="number" id="niBottle" placeholder="مثال: 160"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px"><input type="checkbox" id="niFeatured" checked> عرض ضمن الأكثر طلباً ⭐</label>
+      <small style="color:var(--ink-500)">سيتم حساب أسعار باقي القوائم (+15%، +20%، التطبيقات، الساحل 50%) تلقائياً مع إمكانية تعديلها لاحقاً.</small>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" data-close-modal="newItemModal">إلغاء</button>
+      <button type="button" class="btn btn-green" id="saveNewItemBtn">➕ إضافة للمنيو</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Promo Modal -->
+<div class="modal-backdrop" id="promoModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>🎁 إضافة كود خصم جديد</h3>
+      <button type="button" class="close-btn" data-close-modal="promoModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <div class="form-group"><label>كود الخصم *</label><input id="prCode" dir="ltr" placeholder="MAKKA20" style="text-transform:uppercase"></div>
+        <div class="form-group"><label>النطاق (الفرع)</label><select id="prBranch"></select></div>
+      </div>
+      <div class="form-group"><label>عنوان العرض *</label><input id="prTitle" placeholder="خصم 20% على كل العصائر"></div>
+      <div class="form-group"><label>وصف العرض</label><input id="prDesc" placeholder="صالح للطلبات أونلاين فوق 150 ج.م"></div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>نوع الخصم</label>
+          <select id="prType">
+            <option value="percent">نسبة مئوية (%)</option>
+            <option value="fixed">مبلغ ثابت (ج.م)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>قيمة الخصم *</label><input type="number" id="prValue" value="15" min="1"></div>
+      </div>
+      <div class="form-group"><label>الحد الأدنى للطلب (ج.م)</label><input type="number" id="prMin" value="100" min="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" data-close-modal="promoModal">إلغاء</button>
+      <button type="button" class="btn btn-green" id="savePromoBtn">💾 حفظ العرض</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order Receipt Detail Modal -->
+<div class="modal-backdrop" id="orderDetailModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3 id="odTitle">تفاصيل الطلب</h3>
+      <button type="button" class="close-btn" data-close-modal="orderDetailModal">×</button>
+    </div>
+    <div class="modal-body" id="odBody"></div>
+    <div class="modal-footer" id="odFooter"></div>
+  </div>
+</div>
+
+<script src="menu-config.js?v=2026.1"></script>
+<script src="js/store.js?v=2026.1"></script>
+<script src="js/dashboard-app.js?v=2026.1"></script>
+</body>
+</html>
