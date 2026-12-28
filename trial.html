@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نسخة تجريبية — منيو عصير مكة مع الإصلاحات (تجريبي)</title>
+<title>نسخة تجريبية — منيو عصير مكة مع الإصلاحات ومناطق التوصيل (تجريبي)</title>
 <style>body{font-family:system-ui,Tahoma,sans-serif;background:#f3f7f2;color:#12351c;padding:40px 16px;text-align:center;font-size:18px}</style>
 </head>
 <body>
@@ -48,6 +48,15 @@ var HEAD_INJECT = '<style>'+
 '#trialOffers .card h3{color:#0b3d20;font-size:17px} '+
 '#trialOffers .card p{font-size:14px;color:#14532d} '+
 '#trialOffers .price{font-weight:800;color:#0b3d20} '+
+'#trialZones,#trialOwnerZones{background:#fff;border:2px solid #0e5a2e;border-radius:16px;padding:16px;margin:16px auto;max-width:760px;text-align:right} '+
+'#trialOwnerZones{border-color:#7a3b00;background:#fffdf5} '+
+'#trialZones h2,#trialOwnerZones h2{color:#0b3d20;font-size:21px;margin-bottom:6px} '+
+'#trialZones select,#trialOwnerZones input{width:100%;padding:10px;border:1px solid #8aa892;border-radius:10px;font-size:15px;margin:6px 0;background:#fff;color:#12351c} '+
+'#tzSummary{background:#eef6ee;border:1px solid #0e5a2e;border-radius:12px;padding:12px;font-size:15px;margin-top:10px;color:#12351c} '+
+'#tzSummary.warn{background:#fdecea;border-color:#c0392b;color:#7a1f14} '+
+'.tzBtn{background:#0e5a2e;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px} '+
+'.tzRow{display:flex;gap:8px;align-items:center;border:1px solid #dfe9df;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px;color:#12351c;flex-wrap:wrap} '+
+'.tzRow button{background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px} '+
 '</style>';
 
 var FIX_SCRIPT = '<scr'+'ipt>'+
@@ -62,14 +71,34 @@ var FIX_SCRIPT = '<scr'+'ipt>'+
 '})();'+
 '</scr'+'ipt>';
 
+var ZONES_SCRIPT = '<scr'+'ipt>'+
+'(function(){'+
+'var KEY="demo_zones_smouha1";'+
+'var DEF=[{name:"سموحة",fee:20,min:0,free:0,active:true},{name:"جليم",fee:25,min:50,free:150,active:true},{name:"سان ستيفانو",fee:30,min:50,free:200,active:true},{name:"المعمورة",fee:35,min:75,free:250,active:false}];'+
+'function load(){try{var raw=localStorage.getItem(KEY);if(raw){var a=JSON.parse(raw);if(a&&a.length)return a}}catch(e){}return DEF.slice()}'+
+'function save(z){try{localStorage.setItem(KEY,JSON.stringify(z))}catch(e){}}'+
+'var zones=load();'+
+'function ints(t){var out=[],cur="";for(var i=0;i<t.length;i++){var ch=t.charAt(i);if(ch>="0"&&ch<="9"){cur+=ch}else{if(cur){out.push(parseInt(cur,10));cur=""}}}if(cur)out.push(parseInt(cur,10));return out}'+
+'function cartInfo(){var btns=document.querySelectorAll("button");for(var i=0;i<btns.length;i++){var t=btns[i].textContent||"";if(t.indexOf("عرض السلة")>-1){var n=ints(t);var count=n.length?n[0]:0;var total=n.length?n[n.length-1]:0;var sub=count>0?Math.max(0,total-20):0;return{count:count,total:total,sub:sub}}}return{count:0,total:0,sub:0}}'+
+'function zoneByName(name){for(var i=0;i<zones.length;i++){if(zones[i].name===name)return zones[i]}return null}'+
+'function buildPanels(){if(document.getElementById("trialZones"))return;var m=document.querySelector("main");var cust=document.createElement("section");cust.id="trialZones";var h=document.createElement("h2");h.textContent="مناطق التوصيل — فرع سموحة (تجريبي)";cust.appendChild(h);var note=document.createElement("p");note.textContent="المناطق والرسوم والحدود التالية أمثلة تجريبية لفرع سموحة 1 فقط وليست مناطق حقيقية منشورة. اختر منطقتك وسيتحدث ملخص الطلب التجريبي بالأسفل.";cust.appendChild(note);var sel=document.createElement("select");sel.id="tzArea";sel.setAttribute("aria-label","اختر منطقة التوصيل التجريبية");cust.appendChild(sel);var sum=document.createElement("div");sum.id="tzSummary";cust.appendChild(sum);var own=document.createElement("section");own.id="trialOwnerZones";var oh=document.createElement("h2");oh.textContent="نموذج لوحة المالك — إدارة مناطق التوصيل (تجريبي فقط)";own.appendChild(oh);var onote=document.createElement("p");onote.textContent="هذه محاكاة تجريبية داخل العينة فقط ولا تحفظ على الحي ولا ترسل أي بيانات. أضف أو عطّل أو احذف منطقة وستنعكس فورًا على قائمة العميل بالأعلى.";own.appendChild(onote);var list=document.createElement("div");list.id="tzOwnerList";own.appendChild(list);["اسم المنطقة|tzName","رسوم التوصيل (ج.م)|tzFee","الحد الأدنى للطلب (ج.م)|tzMin","توصيل مجاني من (ج.م، 0 = بدون)|tzFree"].forEach(function(row){var p=row.split("|");var inp=document.createElement("input");inp.id=p[1];inp.placeholder=p[0];inp.type=(p[1]==="tzName"?"text":"number");own.appendChild(inp)});var add=document.createElement("button");add.className="tzBtn";add.type="button";add.textContent="إضافة منطقة تجريبية";add.onclick=function(){var name=document.getElementById("tzName").value.trim();var fee=parseInt(document.getElementById("tzFee").value,10)||0;var mn=parseInt(document.getElementById("tzMin").value,10)||0;var fr=parseInt(document.getElementById("tzFree").value,10)||0;if(!name){alert("اكتب اسم المنطقة التجريبية");return}zones.push({name:name,fee:fee,min:mn,free:fr,active:true});save(zones);renderAll();alert("تمت إضافة المنطقة التجريبية (محليًا في العينة فقط)")};own.appendChild(add);if(m&&m.parentNode){m.after(cust);cust.after(own)}else{document.body.appendChild(cust);document.body.appendChild(own)}renderAll()}'+
+'function renderSelect(){var sel=document.getElementById("tzArea");if(!sel)return;var cur=sel.value;sel.innerHTML="";function opt(v,label){var o=document.createElement("option");o.value=v;o.textContent=label;sel.appendChild(o)}opt("pickup","استلام من الفرع — بدون رسوم");zones.forEach(function(z){if(z.active)opt(z.name,z.name+" — توصيل "+z.fee+" ج.م"+(z.min?" · حد أدنى "+z.min+" ج.م":"")+(z.free?" · مجاني من "+z.free+" ج.م":""))});opt("other","منطقة أخرى / خارج التغطية");if(cur)sel.value=cur;sel.onchange=function(){updateSummary()}}'+
+'function renderOwner(){var list=document.getElementById("tzOwnerList");if(!list)return;list.innerHTML="";zones.forEach(function(z,idx){var row=document.createElement("div");row.className="tzRow";var lab=document.createElement("span");lab.textContent=z.name+" — رسوم "+z.fee+" ج.م · حد أدنى "+z.min+" ج.م · مجاني من "+(z.free||"بدون")+" ج.م";row.appendChild(lab);var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!z.active;cb.style.width="auto";cb.title="مفعّلة للعميل";cb.onchange=function(){zones[idx].active=cb.checked;save(zones);renderAll()};row.appendChild(cb);var lab2=document.createElement("span");lab2.textContent="مفعّلة";row.appendChild(lab2);var del=document.createElement("button");del.type="button";del.textContent="حذف";del.onclick=function(){zones.splice(idx,1);save(zones);renderAll()};row.appendChild(del);list.appendChild(row)})}'+
+'function renderAll(){renderSelect();renderOwner();updateSummary()}'+
+'function updateSummary(){var sum=document.getElementById("tzSummary");var sel=document.getElementById("tzArea");if(!sum||!sel)return;var ci=cartInfo();var sub=ci.sub;var choice=sel.value||"pickup";sum.className="";if(choice==="other"){sum.className="warn";sum.textContent="عذرًا، منطقتك خارج نطاق التوصيل حاليًا في هذه العينة التجريبية. اختر «استلام من الفرع» أو منطقة أخرى مغطاة لإتمام الطلب التجريبي.";return}if(choice==="pickup"){sum.textContent="ملخص تجريبي — الاستلام من فرع سموحة 1: رسوم التوصيل 0 ج.م · قيمة الطلب "+sub+" ج.م · الإجمالي "+sub+" ج.م (أضف أصنافًا من المنيو بالأعلى لتجربة التحديث)";return}var z=zoneByName(choice);if(!z){sum.textContent="اختر منطقة توصيل تجريبية من القائمة.";return}var fee=(z.free&&sub>=z.free)?0:z.fee;var warn=(z.min&&sub<z.min)?" — تنبيه تجريبي: الحد الأدنى لهذه المنطقة "+z.min+" ج.م ولم تصل إليه بعد (قيمة طلبك "+sub+" ج.م)":"";if(warn)sum.className="warn";sum.textContent="ملخص طلب تجريبي — المنطقة: "+z.name+" | رسوم التوصيل: "+fee+" ج.م"+(fee===0&&z.free?" (مجاني لأن طلبك تجاوز "+z.free+" ج.م)":"")+" | قيمة الطلب: "+sub+" ج.م | الإجمالي: "+(sub+fee)+" ج.م"+warn}'+
+'function applyZones(){try{buildPanels()}catch(e){}try{updateSummary()}catch(e){}}'+
+'applyZones();var iv=setInterval(applyZones,900);setTimeout(function(){clearInterval(iv)},180000);'+
+'})();'+
+'</scr'+'ipt>';
+
 fetch('index.html')
  .then(function(r){return r.text()})
  .then(function(html){
-   html=html.replace(/<title[^>]*>[^<]*<\/title>/i,'<title>نسخة تجريبية — منيو عصير مكة مع الإصلاحات (تجريبي)</title>');
+   html=html.replace(/<title[^>]*>[^<]*<\/title>/i,'<title>نسخة تجريبية — منيو عصير مكة مع الإصلاحات ومناطق التوصيل (تجريبي)</title>');
    html=html.replace(/<link[^>]*rel=["']manifest["'][^>]*>/i,'');
    html=html.replace('</head>', HEAD_INJECT + '</head>');
    html=html.replace(/<body([^>]*)>/i,'<body$1><div id="trialBanner">نسخة تجريبية من المنيو مع الإصلاحات — التخزين والطلبات معزولة ولا تُرسل طلبات حقيقية</div>');
-   if(html.indexOf('</body>')>-1){html=html.replace('</body>', FIX_SCRIPT + '</body>')}else{html=html+FIX_SCRIPT}
+   if(html.indexOf('</body>')>-1){html=html.replace('</body>', FIX_SCRIPT + ZONES_SCRIPT + '</body>')}else{html=html+FIX_SCRIPT+ZONES_SCRIPT}
    document.open(); document.write(html); document.close();
  })
  .catch(function(err){document.body.innerHTML='<p>تعذر تحميل النسخة التجريبية: '+err+'</p>'});
