@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معاينة إدارة الأعضاء والصلاحيات — عصير مكة (تجريبي)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f4f7f2;color:#1c2b1c}
+.banner{background:#b45309;color:#fff;text-align:center;padding:12px 16px;font-weight:900;font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding:18px}
+h1{font-size:24px;margin:6px 0 4px}.sub{color:#4b5b4b;font-size:13px;margin-bottom:16px}
+.card{background:#fff;border:1px solid #dfe8dc;border-radius:14px;padding:16px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.card h2{margin:0 0 6px;font-size:18px}.hint{color:#5b6b5b;font-size:12.5px;margin-bottom:12px;line-height:1.8}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e8efe5;padding:9px 8px;text-align:right;vertical-align:top}th{background:#eef5ea}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;color:#fff}
+.owner{background:#14532d}.admin{background:#1d4ed8}.manager{background:#0e7490}.cashier{background:#b45309}.viewer{background:#64748b}
+.ok{color:#15803d;font-weight:800}.off{color:#b91c1c;font-weight:800}.demo{color:#b45309;font-weight:700;font-size:11px}
+button{cursor:pointer;border:1px solid #c9d8c5;background:#fff;border-radius:9px;padding:6px 12px;font-weight:700;font-family:inherit}
+button:hover{background:#eef5ea}.pill.active{background:#14532d;color:#fff;border-color:#14532d}
+input,select{font-family:inherit;padding:9px;border:1px solid #c9d8c5;border-radius:9px;width:100%}
+label{display:block;font-weight:800;font-size:13px;margin:10px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.matrix td{text-align:center}.matrix td:first-child{text-align:right;font-weight:800}
+.chk{width:18px;height:18px;accent-color:#15803d}
+.branches{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}.branches label{display:flex;align-items:center;gap:6px;font-weight:600;margin:0}
+.branches input{width:auto}
+.msg{display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:10px 12px;font-weight:800;font-size:13px;margin-top:12px;line-height:1.8}
+ul.guards{line-height:2;font-size:13.5px;margin:6px 0;padding-right:20px}
+@media(max-width:640px){table{font-size:11.5px}th,td{padding:7px 5px}}
+</style>
+</head>
+<body>
+<div class="banner">🧪 معاينة تجريبية — ليست لوحة تحكم حقيقية<br>الأعضاء والصلاحيات بالأسفل أمثلة توضيحية فقط، لا تُحفظ ولا تمنح أي شخص دخولًا للوحة الحقيقية</div>
+<div class="wrap">
+<h1>👥 إدارة الأعضاء والصلاحيات — معاينة</h1>
+<div class="sub">تصميم مقترح لصفحة «الأعضاء» في لوحة تحكم عصير مكة — بانتظار اعتمادك قبل أي تنفيذ على الحي</div>
+
+<div class="card">
+<h2>📋 قائمة الأعضاء <span class="demo">(أمثلة تجريبية — ليست أعضاء حقيقيين)</span></h2>
+<div class="hint">كل عضو يدخل بلوحة التحكم بحساب Google بنفس البريد المدعو هنا. الدور يحدد صلاحياته، ونطاق الفروع يحدد الفروع التي تظهر له.</div>
+<table>
+<thead><tr><th>البريد الإلكتروني</th><th>الاسم</th><th>الدور</th><th>نطاق الفروع</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+<tbody id="membersBody"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>🔐 مصفوفة الصلاحيات حسب التبويبات</h2>
+<div class="hint">اختر دورًا لعرض صلاحياته. علامة الصح تعني السماح (عرض / تعديل / حذف). التعديل هنا تجريبي ولا يُحفظ.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="rolePills"></div>
+<table class="matrix">
+<thead><tr><th>تبويب اللوحة</th><th>👁️ عرض</th><th>✏️ تعديل</th><th>🗑️ حذف</th></tr></thead>
+<tbody id="matrixBody"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>🏪 نطاق الفروع للعضو</h2>
+<div class="hint">العضو يرى ويدير فروع نطاقه فقط. «كل الفروع» للمالك والمدير العام، و«فروع محددة» لمديري وكاشيري الفروع.</div>
+<label style="display:inline-flex;align-items:center;gap:6px;margin-left:18px"><input type="radio" name="scope" value="all" style="width:auto"> كل الفروع</label>
+<label style="display:inline-flex;align-items:center;gap:6px"><input type="radio" name="scope" value="some" checked style="width:auto"> فروع محددة</label>
+<div class="branches" id="branchChecks"></div>
+</div>
+
+<div class="card">
+<h2>➕ إضافة عضو جديد <span class="demo">(نموذج تجريبي)</span></h2>
+<form id="addForm">
+<div class="grid">
+<div><label>البريد الإلكتروني (حساب Google) *</label><input type="email" required placeholder="name@gmail.com"></div>
+<div><label>الاسم</label><input type="text" placeholder="اسم العضو"></div>
+<div><label>الدور</label><select id="addRole"><option>مشاهد Viewer</option><option>كاشير Cashier</option><option selected>مدير فرع Manager</option><option>مدير عام Admin</option><option>مالك Owner</option></select></div>
+<div><label>نطاق الفروع</label><select><option>فروع محددة</option><option>كل الفروع</option></select></div>
+</div>
+<button type="submit" style="margin-top:14px;background:#14532d;color:#fff;border-color:#14532d">💾 إضافة العضو (تجريبي)</button>
+<div class="msg" id="addMsg"></div>
+</form>
+</div>
+
+<div class="card">
+<h2>🛡️ ضمانات المالك المقترحة</h2>
+<ul class="guards">
+<li>🔒 <strong>المالك فقط</strong> يستطيع إضافة أو إزالة أعضاء بدور <strong>مالك Owner</strong>.</li>
+<li>🚫 <strong>لا يمكن إزالة آخر مالك</strong> — يبقى مالك واحد على الأقل دائمًا.</li>
+<li>✉️ دخول العضو يكون بـ <strong>Google بنفس البريد المدعو</strong> فقط؛ أي بريد آخر يُرفض تلقائيًا.</li>
+<li>⏸️ تعطيل العضو يمنعه من الدخول فورًا دون حذفه.</li>
+<li>📝 كل تغيير في الأعضاء أو الصلاحيات يُسجَّل في <strong>سجل تدقيق</strong> (من غيّر ماذا ومتى).</li>
+<li>🏪 صلاحيات «الحذف» في الإعدادات والدفع والأعضاء مقصورة على المالك افتراضيًا.</li>
+</ul>
+</div>
+
+<div class="card" style="background:#eef5ea">
+<h2>📌 ملخص الأدوار المقترح</h2>
+<ul class="guards">
+<li><span class="badge owner">Owner مالك</span> كل شيء، وهو الوحيد الذي يدير المالكين الآخرين.</li>
+<li><span class="badge admin">Admin مدير عام</span> كل شيء تقريبًا عدا إضافة/حذف المالكين وحذف من الإعدادات والدفع.</li>
+<li><span class="badge manager">Manager مدير فرع</span> يدير طلبات ومنتجات وعروض ومناطق فرعه ونطاقه، دون إعدادات أو أعضاء.</li>
+<li><span class="badge cashier">Cashier كاشير</span> شاشة المطبخ والطلبات داخل نطاقه فقط، دون حذف.</li>
+<li><span class="badge viewer">Viewer مشاهد</span> اطلاع فقط على النظرة العامة والطلبات والمنتجات.</li>
+</ul>
+<div class="hint" style="margin:0">عند الاعتماد تُنفَّذ الميزة على الحي بجدول أعضاء في Supabase وسياسات RLS حسب الدور ونطاق الفروع، مع بقاء دخول المالك الحالي كما هو.</div>
+</div>
+</div>
+<script>
+var MEMBERS=[
+{email:'tarekhafiz25@gmail.com',name:'مالك المنصة',role:'owner',roleAr:'مالك Owner',scope:'كل الفروع',active:true,lock:true},
+{email:'ahmed.manager@makka-demo.com',name:'أحمد — مثال تجريبي',role:'admin',roleAr:'مدير عام Admin',scope:'كل الفروع',active:true},
+{email:'sara.smouha@makka-demo.com',name:'سارة — فرع سموحة (مثال)',role:'manager',roleAr:'مدير فرع Manager',scope:'سموحة 1، سموحة 2',active:true},
+{email:'mahmoud.cashier@makka-demo.com',name:'محمود — كاشير (مثال)',role:'cashier',roleAr:'كاشير Cashier',scope:'سبورتنج',active:true},
+{email:'viewer.outside@makka-demo.com',name:'مشاهد خارجي — مثال',role:'viewer',roleAr:'مشاهد Viewer',scope:'كل الفروع',active:false}
+];
+var TABS=['نظرة عامة والتحليلات','شاشة المطبخ KDS','الطلبات','الفروع','مناطق التوصيل','المنتجات والأسعار','العروض','العملاء والولاء','الإعدادات والدفع','الأعضاء والصلاحيات'];
+function P(v,e,d){return{v:!!v,e:!!e,d:!!d};}
+var PERMS={
+owner:TABS.map(function(){return P(1,1,1);}),
+admin:TABS.map(function(t,i){return i===8||i===9?P(1,1,0):P(1,1,1);}),
+manager:[P(1,0,0),P(1,1,0),P(1,1,0),P(1,0,0),P(1,1,0),P(1,1,0),P(1,1,0),P(1,1,0),P(0,0,0),P(0,0,0)],
+cashier:[P(0,0,0),P(1,1,0),P(1,1,0),P(0,0,0),P(0,0,0),P(0,0,0),P(0,0,0),P(1,0,0),P(0,0,0),P(0,0,0)],
+viewer:[P(1,0,0),P(0,0,0),P(1,0,0),P(0,0,0),P(0,0,0),P(1,0,0),P(0,0,0),P(0,0,0),P(0,0,0),P(0,0,0)]
+};
+var ROLE_LABELS={owner:'مالك Owner',admin:'مدير عام Admin',manager:'مدير فرع Manager',cashier:'كاشير Cashier',viewer:'مشاهد Viewer'};
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+var mb=document.getElementById('membersBody');
+MEMBERS.forEach(function(m){
+ var tr=document.createElement('tr');
+ tr.innerHTML='<td dir="ltr" style="text-align:left">'+esc(m.email)+'</td><td>'+esc(m.name)+'</td><td><span class="badge '+m.role+'">'+esc(m.roleAr)+'</span></td><td>'+esc(m.scope)+'</td><td class="'+(m.active?'ok':'off')+'">'+(m.active?'● مفعّل':'● معطّل')+'</td><td>'+(m.lock?'<span class="demo">🔒 مالك أساسي — لا يُحذف</span>':'<button type="button" onclick="demoAct(this)">إجراءات تجريبية</button>')+'</td>';
+ mb.appendChild(tr);
+});
+function demoAct(){var m=document.getElementById('addMsg');m.style.display='block';m.textContent='🧪 معاينة فقط — في التنفيذ الحقيقي تظهر هنا خيارات التعديل والتعطيل والحذف حسب صلاحيات المالك.';}
+var pills=document.getElementById('rolePills');
+Object.keys(ROLE_LABELS).forEach(function(r){
+ var b=document.createElement('button');b.type='button';b.className='pill'+(r==='manager'?' active':'');b.textContent=ROLE_LABELS[r];b.dataset.role=r;
+ b.onclick=function(){document.querySelectorAll('.pill').forEach(function(x){x.classList.remove('active');});b.classList.add('active');renderMatrix(r);};
+ pills.appendChild(b);
+});
+function cell(checked){return '<td><input type="checkbox" class="chk" '+(checked?'checked':'')+' onchange="demoMsg()"></td>';}
+function renderMatrix(role){
+ var tb=document.getElementById('matrixBody');tb.innerHTML='';
+ TABS.forEach(function(t,i){var p=PERMS[role][i];var tr=document.createElement('tr');tr.innerHTML='<td>'+esc(t)+'</td>'+cell(p.v)+cell(p.e)+cell(p.d);tb.appendChild(tr);});
+}
+function demoMsg(){var m=document.getElementById('addMsg');m.style.display='block';m.textContent='🧪 معاينة فقط — تعديلات الصلاحيات لا تُحفظ هنا. عند الاعتماد ستُحفظ في Supabase وتُطبَّق فورًا على حساب العضو.';}
+renderMatrix('manager');
+var BR=['سموحة 1','سموحة 2','سبورتنج','الشاطبي','ميامي','الداون تاون','المعمورة الشاطئ','كامب شيزار','العجمي البيطاش','الساحل الشمالي'];
+var bc=document.getElementById('branchChecks');
+BR.forEach(function(b,i){var l=document.createElement('label');l.innerHTML='<input type="checkbox" class="chk" '+(i<2?'checked':'')+'> '+esc(b);bc.appendChild(l);});
+document.querySelectorAll('input[name=scope]').forEach(function(r){r.onchange=function(){bc.style.opacity=document.querySelector('input[name=scope]:checked').value==='all'?'.35':'1';};});
+document.getElementById('addForm').addEventListener('submit',function(e){e.preventDefault();var m=document.getElementById('addMsg');m.style.display='block';m.textContent='🧪 معاينة فقط — لم يُضَف أي عضو حقيقي. عند الاعتماد سيصل للعضو رابط قبول، ولن يدخل إلا ببريد Google المدعو نفسه.';});
+</script>
+</body>
+</html>
