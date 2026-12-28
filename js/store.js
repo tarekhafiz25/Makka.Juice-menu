@@ -73,7 +73,7 @@
   let cachedBaseMenu = null;
   async function loadMenuData(force) {
     if (!cachedBaseMenu || force) {
-      const res = await fetch('data/menu-data.json?v=2026.1');
+      const res = await fetch('data/menu-data.json?v=2026.2');
       if (!res.ok) throw new Error('Failed to load menu-data.json');
       cachedBaseMenu = await res.json();
     }

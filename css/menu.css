@@ -502,18 +502,23 @@
 }
 .featured-img-wrap {
   position: relative;
-  height: 150px;
+  height: 195px;
+  padding: 8px;
   overflow: hidden;
-  background: var(--bg-subtle);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f3efe6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .featured-img-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform 0.45s var(--ease);
+  object-fit: contain;
+  border-radius: 12px;
+  transition: transform 0.4s var(--ease);
 }
 .featured-card:hover .featured-img-wrap img {
-  transform: scale(1.06);
+  transform: scale(1.04);
 }
 .featured-tag {
   position: absolute;
@@ -757,19 +762,24 @@
 }
 .product-media {
   position: relative;
-  aspect-ratio: 16 / 10;
+  height: 220px;
+  padding: 8px;
   overflow: hidden;
-  background: var(--bg-subtle);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f3efe6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 .product-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform 0.45s var(--ease);
+  object-fit: contain;
+  border-radius: 12px;
+  transition: transform 0.4s var(--ease);
 }
 .product-card:hover .product-media img {
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 .prod-badges {
   position: absolute;
@@ -797,6 +807,16 @@
   font-weight: 800;
   padding: 4px 11px;
   border-radius: var(--r-pill);
+}
+.prod-badge-info {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--brand-green-900);
+  border: 1px solid var(--border-soft);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-xs);
 }
 .product-body {
   padding: 14px 15px 15px;
@@ -1144,14 +1164,68 @@
 /* Customizer Modal specifics */
 .customizer-hero {
   position: relative;
-  height: 190px;
+  height: 285px;
+  padding: 10px;
   border-radius: var(--r-md);
+  border: 1px solid var(--border-soft);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f3efe6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 .customizer-hero img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.pm-ingredients-card {
+  background: var(--brand-green-50);
+  border: 1px solid var(--brand-green-100);
+  border-right: 4px solid var(--brand-green-600);
+  border-radius: var(--r-md);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pm-ing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--brand-green-900);
+}
+.pm-cat-badge {
+  background: #fff;
+  color: var(--brand-green-800);
+  border: 1px solid var(--brand-green-100);
+  border-radius: var(--r-pill);
+  padding: 2px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.pm-ing-desc {
+  font-size: 13.5px;
+  color: var(--ink-700);
+  line-height: 1.65;
+}
+.pm-ing-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pm-ing-pill {
+  background: #fff;
+  color: var(--brand-green-900);
+  border: 1px solid #CBE7CE;
+  border-radius: var(--r-pill);
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 800;
 }
 .opt-group-title {
   font-size: 14px;

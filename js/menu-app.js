@@ -308,14 +308,13 @@
               <img src="${escapeHtml(it.image || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(it.name)}" loading="lazy">
               <div class="prod-badges">
                 ${it.featured ? '<span class="prod-badge-star">⭐ مميز</span>' : '<span></span>'}
-                ${!available ? '<span class="prod-badge-soldout">غير متوفر مؤقتاً</span>' : ''}
+                ${!available ? '<span class="prod-badge-soldout">غير متوفر مؤقتاً</span>' : '<span class="prod-badge-info">👁️ المكونات</span>'}
               </div>
             </div>
             <div class="product-body">
               <div class="product-title-row">
-                <h4 class="product-name">${escapeHtml(it.name)}</h4>
+                <h4 class="product-name" data-open-item="${escapeHtml(it.id)}" style="cursor:pointer">${escapeHtml(it.name)}</h4>
               </div>
-              ${it.description ? `<p style="font-size:12px;color:var(--ink-500);line-height:1.45;margin-top:-4px">${escapeHtml(it.description)}</p>` : ''}
               <div class="product-sizes">${sizeChipsHtml}</div>
               <div class="product-footer">
                 <div class="active-price-display" data-card-price>${formatMoney(defaultEntry[1])} <small>/ ${escapeHtml(defaultEntry[0])}</small></div>
@@ -426,6 +425,16 @@
     pmImg.onerror = () => { pmImg.onerror = null; pmImg.src = item.fallbackImage || cat.image; };
     pmImg.src = item.image || item.fallbackImage || cat.image;
     pmImg.alt = item.name;
+
+    $('pmCatBadge').textContent = `${cat.icon} ${cat.name}`;
+    $('pmDesc').textContent = item.description || cat.description || 'محضّر طازجاً يومياً في عصير مكة بمكونات طبيعية 100%.';
+    const ings = Array.isArray(item.ingredients) && item.ingredients.length
+      ? item.ingredients
+      : [item.name, 'مكونات طبيعية طازجة 100%'];
+    $('pmIngredientsList').innerHTML = ings.map(ing =>
+      `<span class="pm-ing-pill">✓ ${escapeHtml(ing)}</span>`
+    ).join('');
+
     $('pmNotes').value = '';
     $('pmQtyVal').textContent = '1';
 
