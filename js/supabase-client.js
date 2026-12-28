@@ -294,7 +294,7 @@
       customer_address: o.customerAddress || '',
       items: Array.isArray(o.items) ? o.items : [],
       subtotal: Number(o.subtotal) || 0,
-      delivery_fee: Number(o.deliveryFee) || 0,
+      delivery_fee: Number(o.deliveryFee) || 0,      delivery_zone_id: o.deliveryZoneId || null,      delivery_zone_name: o.deliveryZoneName || '',      delivery_zone_fee: Number(o.deliveryZoneFee) || 0,
       discount: Number(o.discount) || 0,
       promo_code: o.promoCode || '',
       loyalty_redeemed: Number(o.loyaltyRedeemed) || 0,
@@ -320,7 +320,7 @@
       customerPhone: r.customer_phone || '',
       customerAddress: r.customer_address || '',
       items: Array.isArray(r.items) ? r.items : [],
-      subtotal: Number(r.subtotal) || 0,
+      subtotal: Number(r.subtotal) || 0, deliveryZoneId: r.delivery_zone_id || null, deliveryZoneName: r.delivery_zone_name || '', deliveryZoneFee: Number(r.delivery_zone_fee) || 0,
       deliveryFee: Number(r.delivery_fee) || 0,
       discount: Number(r.discount) || 0,
       promoCode: r.promo_code || '',
@@ -564,7 +564,7 @@
     return `// ===== إعدادات الربط السحابي — Supabase Cloud Config =====\n// يستخدم مفتاح anon العام فقط (بدون service_role).\nwindow.MAKKA_SUPABASE = ${JSON.stringify(c, null, 2)};\n`;
   }
 
-  global.MakkaSupabase = {
+  function rowToZone(r){if(!r)return null;const lat=(r.lat===null||r.lat===undefined)?null:Number(r.lat);const lng=(r.lng===null||r.lng===undefined)?null:Number(r.lng);const rad=(r.radius_km===null||r.radius_km===undefined)?null:Number(r.radius_km);return{id:r.id,branchId:r.branch_id,name:r.name||'',fee:Number(r.fee)||0,minOrder:Number(r.min_order)||0,min_order:Number(r.min_order)||0,freeFrom:Number(r.free_from)||0,free_from:Number(r.free_from)||0,active:r.active!==false,lat:lat,lng:lng,radiusKm:rad,radius_km:rad,sortOrder:Number(r.sort_order)||0,sort_order:Number(r.sort_order)||0};} async function fetchDeliveryZones(branchId,includeInactive){if(!client)return[];let q=client.from('makka_delivery_zones').select('*').eq('branch_id',branchId).order('sort_order',{ascending:true}).order('name',{ascending:true});if(!includeInactive)q=q.eq('active',true);const res=await q;if(res.error)throw res.error;return(res.data||[]).map(rowToZone);} async function upsertDeliveryZone(z){if(!isOwnerAuthenticated())throw new Error('Owner login required');const row={id:z.id||('zone-'+Date.now().toString(36)),branch_id:z.branchId,name:z.name,fee:Number(z.fee)||0,min_order:Number(z.minOrder)||0,free_from:Number(z.freeFrom)||0,active:z.active!==false,lat:(z.lat===null||z.lat===undefined||z.lat==='')?null:Number(z.lat),lng:(z.lng===null||z.lng===undefined||z.lng==='')?null:Number(z.lng),radius_km:(z.radiusKm===null||z.radiusKm===undefined||z.radiusKm==='')?null:Number(z.radiusKm),sort_order:Number(z.sortOrder)||0};const res=await client.from('makka_delivery_zones').upsert(row).select().single();if(res.error)throw res.error;return rowToZone(res.data);} async function deleteDeliveryZone(id){if(!isOwnerAuthenticated())throw new Error('Owner login required');const res=await client.from('makka_delivery_zones').delete().eq('id',id);if(res.error)throw res.error;return true;} global.MakkaSupabase = {
     OWNER_EMAIL,
     PUBLIC_BRANCH_COLS,
     getSavedCreds,
@@ -581,7 +581,7 @@
     init,
     onEvent,
     pullSnapshot,
-    insertGuestOrder,
+    insertGuestOrder,fetchDeliveryZones,upsertDeliveryZone,deleteDeliveryZone,
     upsertSettings,
     syncBranches,
     deleteBranch,
