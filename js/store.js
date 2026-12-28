@@ -676,9 +676,13 @@
     if (!snap) return false;
 
     const currentCfg = getConfig();
-    if (snap.settings || snap.branches) {
+    // Auto-seed settings & all 18 branches on very first connection to a fresh Supabase DB!
+    if (!snap.branches || !snap.branches.length) {
+      await global.MakkaSupabase.upsertSettings(currentCfg);
+      await global.MakkaSupabase.syncBranches(currentCfg.branches || []);
+    } else if (snap.settings || snap.branches) {
       const merged = Object.assign({}, currentCfg, snap.settings || {}, {
-        branches: snap.branches && snap.branches.length ? snap.branches : currentCfg.branches
+        branches: snap.branches
       });
       writeJSON(KEYS.CONFIG_OVERRIDE, merged);
     }

@@ -1,5 +1,5 @@
 /* ===== Makka Juice PWA Service Worker (Offline Cache + Push Notifications) ===== */
-const CACHE_NAME = 'makka-juice-pwa-v3.0';
+const CACHE_NAME = 'makka-juice-pwa-v3.1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,13 +8,13 @@ const CORE_ASSETS = [
   './css/tokens.css?v=2026.4',
   './css/menu.css?v=2026.4',
   './css/dashboard.css?v=2026.4',
-  './menu-config.js?v=2026.4',
-  './supabase-config.js?v=2026.4',
-  './js/supabase-client.js?v=2026.4',
-  './js/i18n.js?v=2026.4',
-  './js/store.js?v=2026.4',
-  './js/menu-app.js?v=2026.4',
-  './js/dashboard-app.js?v=2026.4',
+  './menu-config.js?v=2026.5',
+  './supabase-config.js?v=2026.5',
+  './js/supabase-client.js?v=2026.5',
+  './js/i18n.js?v=2026.5',
+  './js/store.js?v=2026.5',
+  './js/menu-app.js?v=2026.5',
+  './js/dashboard-app.js?v=2026.5',
   './assets/logo.webp',
   './assets/icon-192.png',
   './assets/icon-512.png',

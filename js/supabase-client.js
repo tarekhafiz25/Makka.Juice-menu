@@ -88,7 +88,10 @@
       // Lightweight ping against makka_settings
       const { error } = await client.from('makka_settings').select('id').limit(1);
       if (error) {
-        setStatus('error', error.message || 'تأكد من تشغيل كود schema.sql في Supabase');
+        const msg = (error.code === 'PGRST205' || String(error.message || '').includes('makka_settings'))
+          ? 'الاتصال بـ Supabase شغال! باقي فقط تشغيل كود SQL (supabase/schema.sql) مرة واحدة في SQL Editor لإنشاء الجداول.'
+          : (error.message || 'تأكد من تشغيل كود schema.sql في Supabase');
+        setStatus('error', msg);
         return false;
       }
 
