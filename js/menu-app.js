@@ -21,7 +21,7 @@
   let searchQuery = '';
   let activeSectionZone = 'all';
   let activeModalZone = 'all';
-  let deliveryMode = 'delivery';
+  let deliveryMode = 'delivery'; let branchZones = []; let selectedZoneId = ''; let zoneOutOfCoverage = false;
   let paymentMethod = 'cash';
   let paymentRef = '';
   let appliedPromo = null;
@@ -175,7 +175,7 @@
 
   function selectBranch(branch, shouldToast) {
     if (!branch) return;
-    currentBranch = branch;
+    currentBranch = branch; loadBranchZones(branch.id);
     appliedPromo = null;
     if ($('promoCodeInput')) $('promoCodeInput').value = '';
     if ($('promoFeedback')) $('promoFeedback').textContent = '';
@@ -1009,7 +1009,7 @@
     );
   }
 
-  function computeCartTotals(cart) {
+  function showToast(m) { if (window.Store && Store.toast) Store.toast(m); } function getSelectedZone() { return branchZones.find(x => x.id === selectedZoneId) || null; } function loadBranchZones(branchId) { branchZones = []; selectedZoneId = ''; zoneOutOfCoverage = false; let tries = 0; (function attempt() { if (!window.MakkaSupabase || !MakkaSupabase.isConnected() || typeof MakkaSupabase.fetchDeliveryZones !== 'function') { if (tries++ < 25) setTimeout(attempt, 1000); return; } MakkaSupabase.fetchDeliveryZones(branchId, false).then(zones => { branchZones = zones || []; renderDeliveryZoneBox(); renderCart(); }).catch(() => {}); })(); } function ensureZoneBox() { let box = document.getElementById('deliveryZoneBox'); if (box) return box; const anchor = document.getElementById('cartSummaryBox'); if (!anchor || !anchor.parentNode) return null; box = document.createElement('div'); box.id = 'deliveryZoneBox'; box.style.cssText = 'margin:12px 0;padding:12px;border:1px solid #e7e5e4;border-radius:12px;background:#fffdf7'; box.innerHTML = '<label style="display:block;font-weight:800;margin-bottom:6px">🗺️ منطقة التوصيل</label>' + '<input type="search" id="zoneSearchInput" placeholder="🔍 ابحث عن منطقتك..." style="width:100%;padding:9px;border:1px solid #d6d3d1;border-radius:9px;margin-bottom:8px">' + '<select id="zoneSelect" style="width:100%;padding:9px;border:1px solid #d6d3d1;border-radius:9px;margin-bottom:8px"></select>' + '<button type="button" id="zoneGpsBtn" style="width:100%;margin-bottom:8px;padding:9px;border-radius:9px;border:1px solid #d6d3d1;background:#fff;font-weight:700">📍 اقترح منطقتي حسب موقعي (GPS)</button>' + '<div id="zoneMsg" style="font-size:13px"></div>'; anchor.parentNode.insertBefore(box, anchor); document.getElementById('zoneSearchInput').addEventListener('input', () => { fillZoneOptions(); }); const sel = document.getElementById('zoneSelect'); sel.addEventListener('change', () => { if (sel.value === '__out__') { zoneOutOfCoverage = true; selectedZoneId = ''; } else { zoneOutOfCoverage = false; selectedZoneId = sel.value; } renderCart(); }); document.getElementById('zoneGpsBtn').addEventListener('click', suggestZoneByGps); return box; } function fillZoneOptions() { const sel = document.getElementById('zoneSelect'); if (!sel) return; const q = (document.getElementById('zoneSearchInput').value || '').trim(); const fee = typeof currentBranch.deliveryFee === 'number' ? currentBranch.deliveryFee : 0; let html = ''; if (!branchZones.length) { html = '<option value="">رسوم الفرع الحالية: ' + fee + ' ج.م (لا توجد مناطق محددة بعد)</option>'; } else { html = '<option value="">اختر منطقة التوصيل...</option>'; branchZones.filter(z => !q || z.name.indexOf(q) > -1).forEach(z => { html += '<option value="' + z.id + '">' + escapeHtml(z.name) + ' — توصيل ' + z.fee + ' ج.م' + (z.min_order > 0 ? ' (حد أدنى ' + z.min_order + ')' : '') + (z.free_from > 0 ? ' (مجاني من ' + z.free_from + ')' : '') + '</option>'; }); html += '<option value="__out__">منطقة أخرى / خارج التغطية</option>'; } sel.innerHTML = html; sel.value = zoneOutOfCoverage ? '__out__' : selectedZoneId; } function renderDeliveryZoneBox() { const box = ensureZoneBox(); if (!box) return; if (deliveryMode !== 'delivery') { box.style.display = 'none'; return; } box.style.display = ''; const hasZones = branchZones.length > 0; document.getElementById('zoneSearchInput').style.display = hasZones ? '' : 'none'; document.getElementById('zoneGpsBtn').style.display = hasZones ? '' : 'none'; fillZoneOptions(); const msg = document.getElementById('zoneMsg'); const z = getSelectedZone(); const totals = computeCartTotals(Store.getCart(currentBranch.id)); if (zoneOutOfCoverage) { msg.innerHTML = '<div style="color:#b91c1c;font-weight:800">⚠️ منطقتك خارج نطاق التوصيل حاليًا. اختر «استلام من الفرع» أو منطقة مغطاة لإتمام طلب التوصيل.</div>'; } else if (z) { if (z.free_from > 0 && totals.subtotal >= z.free_from) msg.innerHTML = '<div style="color:#15803d;font-weight:800">🎉 التوصيل مجاني: قيمة طلبك بلغت حد التوصيل المجاني لهذه المنطقة (' + z.free_from + ' ج.م).</div>'; else if (z.min_order > 0 && totals.subtotal < z.min_order) msg.innerHTML = '<div style="color:#b45309;font-weight:800">تنبيه: الحد الأدنى لهذه المنطقة ' + z.min_order + ' ج.م وقيمة طلبك الآن ' + totals.subtotal + ' ج.م.</div>'; else msg.innerHTML = '<div style="color:#14532d;font-weight:700">منطقة التوصيل: ' + escapeHtml(z.name) + ' — رسوم التوصيل ' + totals.deliveryFee + ' ج.م</div>'; } else { msg.innerHTML = hasZones ? '<div style="color:#57534e">اختر منطقتك لحساب رسوم التوصيل بدقة.</div>' : ''; } } function suggestZoneByGps() { if (!navigator.geolocation) { showToast('⚠️ متصفحك لا يدعم تحديد الموقع'); return; } if (!branchZones.length) { showToast('لا توجد مناطق محددة لهذا الفرع بعد'); return; } showToast('📍 جارٍ تحديد موقعك...'); navigator.geolocation.getCurrentPosition(pos => { const lat = pos.coords.latitude; const lng = pos.coords.longitude; const withCoords = branchZones.filter(z => typeof z.lat === 'number' && typeof z.lng === 'number'); if (!withCoords.length) { showToast('لا توجد مناطق بإحداثيات محددة لهذا الفرع بعد — اختر منطقتك يدويًا'); return; } const inside = withCoords.filter(z => z.radius_km > 0 && Store.distanceKm(lat, lng, z.lat, z.lng) <= z.radius_km); let best = inside[0] || null; if (!best) { let bd = Infinity; withCoords.forEach(z => { const d = Store.distanceKm(lat, lng, z.lat, z.lng); if (d < bd) { bd = d; best = z; } }); } if (!best) return; const ok = confirm('أقرب منطقة توصيل لموقعك: ' + best.name + ' (رسوم ' + best.fee + ' ج.م). هل تطبّقها على طلبك؟'); if (ok) { selectedZoneId = best.id; zoneOutOfCoverage = false; renderCart(); } }, () => { showToast('تعذر تحديد موقعك — اختر منطقتك يدويًا'); }); } function computeCartTotals(cart) {
     let subtotal = 0;
     let count = 0;
     cart.forEach(it => {
@@ -1018,11 +1018,11 @@
       count += Number(it.qty);
     });
 
-    const deliveryFee = (deliveryMode === 'delivery' && typeof currentBranch.deliveryFee === 'number')
+    let deliveryFee = (deliveryMode === 'delivery' && typeof currentBranch.deliveryFee === 'number')
       ? currentBranch.deliveryFee
       : 0;
 
-    let discount = 0;
+    if (deliveryMode === 'delivery') { const _zone = branchZones.find(x => x.id === selectedZoneId); if (_zone) deliveryFee = (_zone.free_from > 0 && subtotal >= _zone.free_from) ? 0 : (Number(_zone.fee) || 0); } let discount = 0;
     if (appliedPromo && subtotal >= (appliedPromo.minOrder || 0)) {
       discount = appliedPromo.type === 'percent'
         ? Math.round(subtotal * (appliedPromo.value / 100))
@@ -1045,7 +1045,7 @@
     $('navCartCount').textContent = count;
     $('fcbCount').textContent = count;
     $('fcbTotal').textContent = formatMoney(total);
-    if (!$('cartSummaryBox')) return;
+    if (!$('cartSummaryBox')) return; setTimeout(renderDeliveryZoneBox, 0);
     $('cartSummaryBox').innerHTML = `
       <div class="summary-line"><span>${I18n.t('subtotalLabel')} (${count})</span><strong>${formatMoney(subtotal)}</strong></div>
       <div class="summary-line"><span>${deliveryMode === 'delivery' ? I18n.t('deliveryLabel') : I18n.t('modePickup')}</span><strong>${deliveryMode === 'delivery' ? formatMoney(deliveryFee) : I18n.t('pickupFree')}</strong></div>
@@ -1170,7 +1170,7 @@
     if (!cart.length) return;
     const custName = ($('custName').value || '').trim() || 'عميل عصير مكة';
     const custPhone = Store.normalizePhone(($('custPhone').value || '').trim());
-    const custAddress = ($('custAddress').value || '').trim();
+    const custAddress = ($('custAddress').value || '').trim(); if (deliveryMode === 'delivery' && branchZones.length) { const _z = getSelectedZone(); if (zoneOutOfCoverage) { Store.toast('⚠️ منطقتك خارج نطاق التوصيل. اختر «استلام من الفرع» أو منطقة مغطاة.'); return; } if (!_z) { Store.toast('⚠️ اختر منطقة التوصيل من قائمة المناطق أولاً'); const _s = document.getElementById('zoneSearchInput'); if (_s) _s.focus(); return; } const _sub = computeCartTotals(cart).subtotal; if (_z.min_order > 0 && _sub < _z.min_order) { Store.toast('⚠️ الحد الأدنى لطلب هذه المنطقة ' + _z.min_order + ' ج.م'); return; } }
 
     if (deliveryMode === 'delivery' && !custAddress) {
       Store.toast(I18n.getLang() === 'en' ? 'Please enter your delivery address first' : 'من فضلك أدخل عنوان التوصيل أولاً', 'warning');
@@ -1191,7 +1191,7 @@
       branchName: currentBranch.name,
       mode: deliveryMode,
       paymentMethod,
-      paymentRef: paymentRef.trim(),
+      paymentRef: paymentRef.trim(), deliveryZoneId: deliveryMode === 'delivery' && getSelectedZone() ? getSelectedZone().id : null, deliveryZoneName: deliveryMode === 'delivery' && getSelectedZone() ? getSelectedZone().name : '', deliveryZoneFee: deliveryFee,
       customerName: custName,
       customerPhone: custPhone,
       customerAddress: custAddress,
@@ -1218,7 +1218,7 @@
     const lines = [
       `🧃 *طلب جديد — عصير مكة*`,
       `🔖 رقم الطلب: *${savedOrder.id}*`,
-      `📍 الفرع: *${currentBranch.name}*`,
+      `📍 الفرع: *${currentBranch.name}*`, ...(deliveryMode === 'delivery' && getSelectedZone() ? [`🗺️ منطقة التوصيل: *${getSelectedZone().name}* (رسوم ${deliveryFee} ج.م)`] : []),
       `📦 طريقة الاستلام: *${deliveryMode === 'delivery' ? 'توصيل للمنزل 🚚' : 'استلام من الفرع 🏪'}*`,
       `💳 طريقة الدفع: *${payAr[paymentMethod] || 'كاش'}*`
     ];
