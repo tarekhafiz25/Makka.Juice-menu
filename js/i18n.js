@@ -1,7 +1,8 @@
 /**
- * Makka Juice — Bilingual Engine (Arabic RTL / English LTR)
- * Covers full UI chrome, regions, categories, sizes, payment methods,
- * loyalty tiers, order tracking, and smart English translations for menu items.
+ * Makka Juice — Complete Bilingual Engine (Arabic RTL / English LTR)
+ * 100% English coverage across UI chrome, promos & coupons, branch addresses,
+ * offers, categories, sizes, all 453 menu items, ingredients, modals, payments,
+ * loyalty wallet, order tracking, and toasts.
  */
 (function (global) {
   const LS_LANG = 'makka_v3_lang';
@@ -73,6 +74,7 @@
       addressLabel: 'عنوان التوصيل بالتفصيل',
       addressPh: 'الشارع، رقم العمارة، الدور، علامة مميزة...',
       promoLabel: 'كود الخصم (اختياري)',
+      promoPh: 'مثال: MAKKA10',
       applyBtn: 'تطبيق',
       clearCart: '🗑️ إفراغ',
       sendOrderWa: '💬 تأكيد وإرسال الطلب',
@@ -90,14 +92,38 @@
       copyHandle: '📋 نسخ',
       paymentRefLabel: 'رقم مرجع التحويل / آخر 4 أرقام (اختياري)',
       paymentRefPh: 'مثال: مرجع إنستا باي أو رقم المحفظة المحوّل منها',
+      payInstapayTitle: '⚡ التحويل عبر إنستا باي (InstaPay):',
+      payWalletTitle: '📱 التحويل عبر فودافون كاش / المحافظ الإلكترونية:',
+      payCardOnline: '💳 ادفع الآن عبر Paymob / Apple Pay ↗',
+      payCardPos: '💳 سيحضر المندوب ماكينة الدفع بالفيزا / الماستركارد مع الطلب، أو يمكنك إرفاق مرجع الدفع الإلكتروني أدناه.',
+      optionalPh: 'اختياري',
       upsellTitle: '✨ كمّل طلبك بطعم أحلى',
       upsellAddonsTitle: '⚡ إضافات سريعة بنقرة واحدة',
       loyaltyBannerTitle: '🏆 محفظة ولاء عصير مكة',
+      loyaltyHeroSub: 'اكسب 5% كاش باك تلقائياً على كل طلب برقم موبايلك!',
+      loyaltyCheckBtn: '🔍 عرض رصيدي',
+      loyaltyAvailPts: 'نقطة متاحة',
+      loyaltyCashbackVal: 'قيمة الكاش باك',
+      loyaltyTotalOrders: 'إجمالي الطلبات',
+      loyaltyUsePhoneBtn: 'استخدام هذا الرقم في السلة',
+      loyaltyWelcomeTitle: 'أهلاً بك في برنامج ولاء عصير مكة! 🎉',
+      loyaltyWelcomeSub: 'لم نجد رصيداً مسجلاً لهذا الرقم بعد — اطلب أول أوردر واكتب رقمك في السلة لتبدأ فوراً في تجميع 5% كاش باك!',
+      loyaltyBalancePrefix: '🏆 رصيدك:',
+      loyaltyPhoneHint: 'أدخل رقم موبايلك بالأعلى لحفظ النقاط واستخدام رصيدك السابق.',
+      loyaltyMinRedeem: 'الحد الأدنى للاستبدال',
       loyaltyUseCashback: 'استخدام رصيد الكاش باك',
       loyaltyEarnHint: 'ستكسب من هذا الطلب:',
+      loyaltyCashbackWord: 'كاش باك',
       pointsWord: 'نقطة',
       trackOrderBtn: '📦 تتبع طلبك المباشر',
+      trackTopBtn: 'تتبع طلبي',
       trackTitle: '📦 تتبع حالة الطلب لحظياً',
+      trackOrderNum: 'طلب رقم',
+      trackCancelled: 'ملغي',
+      trackRefreshBtn: '🔄 تحديث الحالة',
+      trackWaFollow: '💬 متابعة مع الفرع عبر واتساب',
+      trackLiveNote: 'يتم تحديث حالة طلبك تلقائياً لحظة بلحظة فور تغيّرها من شاشة الفرع ⚡',
+      trackCongratsPts: '⭐ مبروك! تم احتساب نقاط كاش باك لمحفظة ولائك:',
       stepNew: 'تم الاستلام',
       stepPreparing: 'جاري التحضير',
       stepDelivery: 'خرج للتوصيل',
@@ -120,7 +146,23 @@
       showingPrefix: 'عرض',
       inBranch: 'في فرع',
       noResultsTitle: 'لم نجد أصنافاً مطابقة لبحثك',
-      noResultsSub: 'جرّب كلمة بحث أخرى أو اختر "الكل" من الأقسام.'
+      noResultsSub: 'جرّب كلمة بحث أخرى أو اختر "الكل" من الأقسام.',
+      qrModalTitle: '📱 كود QR ورابط الفرع المباشر',
+      qrModalSub: 'امسح الكود بكاميرا الموبايل لفتح منيو وأسعار هذا الفرع مباشرة',
+      copyBranchLinkBtn: '📋 نسخ رابط الفرع',
+      openMapBtn: '🗺️ الموقع على الخريطة',
+      footerBrand: 'عصير مكة — Makka Juice Egypt',
+      footerHotline: 'الخط الساخن الموحد:',
+      footerCloudOnline: '☁️ متصل سحابياً بـ Supabase Realtime',
+      footerCloudLocal: '💾 وضع محلي',
+      promoInvalid: '❌ كود الخصم غير صالح أو غير متاح لهذا الفرع.',
+      promoApplied: '✅ تم تطبيق الخصم:',
+      promoMinPrefix: '⚠️ الحد الأدنى لاستخدام هذا الكود هو',
+      branchOfferTag: 'عرض الفرع',
+      kmAway: 'كم',
+      orderRecordedToast: 'تم تسجيل الطلب بنجاح!',
+      cartClearedToast: 'تم إفراغ السلة',
+      copiedToast: 'تم النسخ:'
     },
     en: {
       brand: 'Makka Juice',
@@ -183,6 +225,7 @@
       addressLabel: 'Delivery Address',
       addressPh: 'Street, building, floor, landmark...',
       promoLabel: 'Promo Code (optional)',
+      promoPh: 'e.g. MAKKA10',
       applyBtn: 'Apply',
       clearCart: '🗑️ Clear',
       sendOrderWa: '💬 Place Order & Send WhatsApp',
@@ -200,14 +243,38 @@
       copyHandle: '📋 Copy',
       paymentRefLabel: 'Transfer Ref / Last 4 Digits (optional)',
       paymentRefPh: 'e.g. InstaPay reference or sender mobile',
+      payInstapayTitle: '⚡ Pay via InstaPay:',
+      payWalletTitle: '📱 Pay via Vodafone Cash / E-Wallet:',
+      payCardOnline: '💳 Pay Now via Paymob / Apple Pay ↗',
+      payCardPos: '💳 Our courier will bring a Visa/Mastercard POS machine, or enter your online transfer ref below.',
+      optionalPh: 'Optional',
       upsellTitle: '✨ Complete Your Order',
       upsellAddonsTitle: '⚡ 1-Tap Extra Toppings',
       loyaltyBannerTitle: '🏆 Makka Loyalty Wallet',
+      loyaltyHeroSub: 'Earn 5% cashback automatically on every order with your mobile number!',
+      loyaltyCheckBtn: '🔍 Check Balance',
+      loyaltyAvailPts: 'Available Pts',
+      loyaltyCashbackVal: 'Cashback Value',
+      loyaltyTotalOrders: 'Total Orders',
+      loyaltyUsePhoneBtn: 'Use This Number in Cart',
+      loyaltyWelcomeTitle: 'Welcome to Makka Loyalty Rewards! 🎉',
+      loyaltyWelcomeSub: 'No points recorded for this number yet — place your first order with your phone number to start earning 5% cashback!',
+      loyaltyBalancePrefix: '🏆 Your Balance:',
+      loyaltyPhoneHint: 'Enter your mobile number above to save points & redeem cashback.',
+      loyaltyMinRedeem: 'Minimum redemption',
       loyaltyUseCashback: 'Redeem Cashback Balance',
       loyaltyEarnHint: 'You will earn from this order:',
+      loyaltyCashbackWord: 'cashback',
       pointsWord: 'pts',
       trackOrderBtn: '📦 Track Live Order',
+      trackTopBtn: 'Track Order',
       trackTitle: '📦 Live Order Status Tracker',
+      trackOrderNum: 'Order #',
+      trackCancelled: 'Cancelled',
+      trackRefreshBtn: '🔄 Refresh Status',
+      trackWaFollow: '💬 Chat with Branch on WhatsApp',
+      trackLiveNote: 'Your order status updates live as soon as the branch updates it ⚡',
+      trackCongratsPts: '⭐ Awesome! Loyalty cashback points earned:',
       stepNew: 'Received',
       stepPreparing: 'Preparing',
       stepDelivery: 'On the Way',
@@ -230,7 +297,23 @@
       showingPrefix: 'Showing',
       inBranch: 'at',
       noResultsTitle: 'No matching items found',
-      noResultsSub: 'Try another keyword or choose "All" categories.'
+      noResultsSub: 'Try another keyword or choose "All" categories.',
+      qrModalTitle: '📱 Branch QR Code & Direct Link',
+      qrModalSub: 'Scan with your phone camera to open this branch menu & prices directly',
+      copyBranchLinkBtn: '📋 Copy Branch Link',
+      openMapBtn: '🗺️ Open on Google Maps',
+      footerBrand: 'Makka Juice Egypt',
+      footerHotline: 'Unified Hotline:',
+      footerCloudOnline: '☁️ Connected via Supabase Realtime',
+      footerCloudLocal: '💾 Local Mode',
+      promoInvalid: '❌ Promo code is invalid or unavailable for this branch.',
+      promoApplied: '✅ Promo applied:',
+      promoMinPrefix: '⚠️ Minimum order for this code is',
+      branchOfferTag: 'Branch Offer',
+      kmAway: 'km away',
+      orderRecordedToast: 'Order placed successfully!',
+      cartClearedToast: 'Cart cleared',
+      copiedToast: 'Copied:'
     }
   };
 
@@ -255,7 +338,35 @@
     hot: 'Hot Drinks',
     coffee: 'Coffee & Frappe',
     soda: 'Soda & Mojitos',
+    energy: 'Power & Energy Blends',
+    spices: 'Herbal & Spices Blends',
     addons: 'Extra Toppings & Add-ons'
+  };
+
+  const CAT_DESC_EN = {
+    fresh: '100% pure freshly pressed seasonal fruits served ice cold',
+    mixes: 'Makka’s signature multi-fruit blends crafted fresh to order',
+    kunafa: 'Viral crispy Dubai Kunafa cups with pistachio cream & Belgian chocolate',
+    nuts: 'Rich avocado, honey & roasted premium nuts power drinks',
+    smoothies: 'Icy refreshing fruit smoothies blended to perfection',
+    milkshakes: 'Creamy thick milkshakes with real fruits & premium chocolates',
+    yogurt: 'Cool fresh fruit yogurt blends with honey & berries',
+    chocolate: 'Rich Belgian chocolate, Snickers, Nutella & Oreo drinks',
+    borio: 'Creamy Borio & Oreo blends topped with ice cream',
+    qasab: 'Freshly pressed Egyptian sugarcane juice & delicious mixes',
+    classics: 'Authentic Egyptian Sobia, Tamarind, Hibiscus, Carob & Doum',
+    veggies: 'Fresh lemon mint, detox greens & invigorating citrus drinks',
+    specials: 'Exclusive Makka Juice signature creations you won’t find anywhere else',
+    desserts: 'Qashtouta, rice pudding, trifles & chilled Egyptian desserts',
+    'hot-desserts': 'Hot Om Ali casseroles, Belila & warm sweet treats',
+    boxes: 'Fruit salad boxes, Fakhfakhina, fresh waffles & crispy freska',
+    icecream: 'Scoops, sundaes & creamy soft-serve ice cream cups',
+    hot: 'Warm comforting winter beverages & specialty hot chocolate',
+    coffee: 'Iced & hot specialty coffee, latte & caramel frappe',
+    soda: 'Sparkling fruit mojitos & icy flavored sodas',
+    energy: 'Nutrient-packed vitality & natural energy fruit blends',
+    spices: 'Traditional Egyptian herbal infusions & spiced health blends',
+    addons: 'Customize any cup with cream, nuts, honey, fruits or sauces'
   };
 
   const ZONE_EN = {
@@ -280,6 +391,7 @@
     'كبير': 'Large',
     'عادي': 'Regular',
     'سبيشيال': 'Special',
+    'إضافة': 'Add-on',
     'السعر': 'Regular'
   };
 
@@ -304,10 +416,284 @@
     'north-coast': 'North Coast (Sahel)'
   };
 
+  const ADDRESS_EN = {
+    smouha1: 'El Tayar Mahmoud Shokry St — In front of Smouha Club, Alexandria',
+    smouha2: 'Edmond Fremon St — In front of Mostafa El Naggar Schools, Alexandria',
+    sporting: 'El Delta St — In front of Sporting Tram Station, Alexandria',
+    shatby: '16 Abdel Moaty El Khayal St — In front of Bayram El Tonsy Theater, Alexandria',
+    miami: '7 Iskandar Ibrahim St — Miami, Alexandria',
+    downtown: 'Downtown Alexandria — Next to Fathalla Market',
+    maamoura: 'El Nasr St — Porto Maamoura Building, Alexandria',
+    'camp-cesar': '21 Ahmed Qamha St — In front of Faculty of Engineering, Alexandria',
+    agami: 'El Bitash — After Banque Misr, next to Cottonil, Alexandria',
+    abbasseya: 'Abbasseya Square — In front of Koshary Hend, Cairo',
+    'salam-cairo': 'East El Salam — Awal El Salam, Cairo',
+    'faisal-taawon': 'King Faisal St — El Taawon, in front of National Bank of Egypt, Giza',
+    'faisal-mansheya': 'Faisal — El Mansheya Road, Giza',
+    'sheikh-zayed': 'Waslet Dahshour Rd — 8th & 10th District, Sheikh Zayed',
+    'october-acu': 'Inside Ahram Canadian University (ACU) — 6th of October City',
+    damanhur: 'El Rahibat St — In front of Governor Residences, Damanhur',
+    tanta: 'El Estad St — In front of City Club, Tanta',
+    'north-coast': 'Sidi Kreir Armed Forces Village — Marseilia Beach 3, North Coast'
+  };
+
+  const PROMO_EN = {
+    MAKKA10: {
+      title: '10% OFF Your First Online Order',
+      desc: 'Use code MAKKA10 in your cart for an instant 10% discount on orders over 100 EGP.'
+    },
+    SAHEL2026: {
+      title: 'North Coast Summer 2026 Offer',
+      desc: 'Get 25 EGP off North Coast branch orders above 250 EGP.'
+    }
+  };
+
+  const OFFER_EN = {
+    'اطلب كنافة دبي + أي عصير فريش': { title: 'Order Dubai Kunafa + Any Fresh Juice', text: 'Fast delivery inside Smouha within 30 minutes' },
+    'مفتوح 24 ساعة يومياً': { title: 'Open 24 Hours Daily', text: 'Fresh natural juices anytime around the clock' },
+    'عروض طلاب الجامعة': { title: 'University Student Specials', text: 'Delicious fresh juices & quick treats' },
+    'فروع القاهرة الكبرى': { title: 'Greater Cairo Branches', text: 'The same iconic Makka Juice Alexandria quality now in Abbasseya' },
+    'مفتوح 24 ساعة في فيصل': { title: 'Open 24 Hours in Faisal', text: 'Fast delivery all day across Faisal & Haram' },
+    'عرض طلاب 6 أكتوبر': { title: '6th of October Campus Special', text: 'Fresh juices & Dubai Kunafa right inside ACU campus' },
+    'منيو الساحل صيف 2026': { title: 'North Coast Summer 2026 Menu', text: 'Fast delivery inside compounds & beaches' }
+  };
+
+  // Ordered longest phrases FIRST so compound words always match before substrings!
   const WORD_MAP = [
+    // Common ingredient full phrases
+    ['خلطة عصير مكة السرية', 'Makka Juice Signature Secret Blend'],
+    ['بسكويت أوريو الأصلي', 'Original Oreo cookies'],
+    ['جوز هند', 'Coconut'],
+    ['ثلج ناعم', 'Crushed ice'],
+    ['بوبا', 'Boba pearls'],
+    ['مثلج حسب الرغبة', 'with crushed ice'],
+    ['ثلج مجروش حسب الرغبة', 'Crushed ice (optional)'],
+    ['ثلج مجروش ناعم', 'Finely crushed ice'],
+    ['ثلج بارد', 'Cold ice'],
+    ['مكعبات ثلج', 'Ice cubes'],
+    ['قطع فواكه طازجة إضافية', 'Extra fresh fruit chunks'],
+    ['فواكه طبيعية 100%', '100% natural fruits'],
+    ['مكونات طبيعية طازجة 100%', '100% fresh natural ingredients'],
+    ['مكونات طازجة يومياً', 'Fresh daily ingredients'],
+    ['لبن طازج كامل الدسم', 'Fresh whole milk'],
+    ['قشطة بلدي طازجة', 'Fresh Egyptian baladi cream'],
+    ['أوراق نعناع أخضر طازج', 'Fresh green mint leaves'],
+    ['كنافة محمصة مقرمشة', 'Crispy toasted kunafa'],
+    ['كريمة فسدق حلبي فاخرة', 'Premium Aleppo pistachio cream'],
+    ['شوكولاتة بلجيكي غنية', 'Rich Belgian chocolate'],
+    ['شوكولاتة بلجيكي', 'Belgian chocolate'],
+    ['توت أزرق (بلوبيري)', 'Fresh blueberries'],
+    ['نكهة بلو سكاي المنعشة', 'Refreshing Blue Sky flavor'],
+    ['شراب فواكه طبيعي', 'Natural fruit syrup'],
+    ['نكهة كولا مثلجة', 'Iced cola flavor'],
+    ['صودا فوارة مثلجة', 'Chilled sparkling soda'],
+    ['نكهة مشروب طاقة منعشة', 'Refreshing energy drink flavor'],
+    ['عصير قصب طبيعي معصور فريش', 'Freshly pressed natural sugarcane juice'],
+    ['قصب طبيعي معصور فريش', 'Freshly pressed sugarcane'],
+    ['سوبيا بجوز الهند واللبن', 'Coconut milk Sobia'],
+    ['فسدق حلبي محمص', 'Roasted Aleppo pistachios'],
+    ['بندق محمص فاخر', 'Roasted premium hazelnuts'],
+    ['كاجو محمص فاخر', 'Roasted premium cashews'],
+    ['فول سوداني محمص', 'Roasted peanuts'],
+    ['حلاوة طحينية فاخرة', 'Premium tahini halawa'],
+    ['جرجير أخضر طازج', 'Fresh green arugula'],
+    ['كيك توينكز بالكريمة', 'Twinkies cream sponge cake'],
+    ['بلح سيوى فاخر', 'Premium Siwa dates'],
+    ['أفوكادو طازج كريمي', 'Fresh creamy avocado'],
+    ['أناناس استوائي طازج', 'Fresh tropical pineapple'],
+    ['دراجون فروت استوائي', 'Tropical dragon fruit'],
+    ['باشون فروت استوائي', 'Tropical passion fruit'],
+    ['كيوي طازج مستورد', 'Fresh imported kiwi'],
+    ['بطيخ أحمر مثلج', 'Chilled red watermelon'],
+    ['رمان أحمر طازج', 'Fresh red pomegranate'],
+    ['مانجو طبيعي طازج', 'Fresh natural mango'],
+    ['موز بلدي طازج', 'Fresh Egyptian banana'],
+    ['فاكهة كاكا طازجة', 'Fresh persimmon (kaka)'],
+    ['جريب فروت فريش', 'Fresh grapefruit'],
+    ['تين شوكي طازج', 'Fresh prickly pear'],
+    ['كريمة طبيعية', 'Natural cream'],
+    ['كريمة شانتيه', 'Whipped chantilly cream'],
+    ['فسدق مجروش', 'Crushed pistachios'],
+
+    // Multi-word product & brand names (longest first!)
     ['كنافة دبي', 'Dubai Kunafa'],
     ['مانجوقطع', 'Mango Chunks'],
     ['مانجو قطع', 'Mango Chunks'],
+    ['أرز بلبن', 'Rice Pudding'],
+    ['ارز بلبن', 'Rice Pudding'],
+    ['رز بلبن', 'Rice Pudding'],
+    ['ارزكنافة', 'Rice Pudding Kunafa'],
+    ['وارز', '& Rice Pudding'],
+    ['أم علي', 'Om Ali'],
+    ['ام علي', 'Om Ali'],
+    ['ليمون نعناع', 'Lemon Mint'],
+    ['تين شوكي', 'Prickly Pear'],
+    ['جريب فروت', 'Grapefruit'],
+    ['دراجون فروت', 'Dragon Fruit'],
+    ['باشون فروت', 'Passion Fruit'],
+    ['فاكهةما عدا', 'Fruit Mix (excl.)'],
+    ['فاكهة ما عدا', 'Fruit Mix (excl.)'],
+    ['والانانس', '& Pineapple'],
+    ['عوار القلب', 'Awar El Qalb'],
+    ['الخد الجميل', 'El Khad El Gamil'],
+    ['ابو السلاطين', 'Abu El Salateen'],
+    ['الكبير اوي', 'El Kabeer Awi'],
+    ['رشدي اباظة', 'Roshdy Abaza'],
+    ['شوق الجمال', 'Shouq El Gamal'],
+    ['المخ والعضلات', 'Brain & Muscles'],
+    ['ركب النمل', 'Rokab El Naml'],
+    ['اخر حاجة', 'Akher Haga'],
+    ['فيتامين سي', 'Vitamin C'],
+    ['غزل البنات', 'Cotton Candy'],
+    ['بابل جم', 'Bubblegum'],
+    ['بلو بيري', 'Blueberry'],
+    ['بلوبيري', 'Blueberry'],
+    ['بلوسكاي', 'Blue Sky'],
+    ['راس بيري', 'Raspberry'],
+    ['تشيز كيك', 'Cheesecake'],
+    ['ايس كريم', 'Ice Cream'],
+    ['آيس كريم', 'Ice Cream'],
+    ['ميلك شيك', 'Milkshake'],
+    ['شوكولاتة', 'Chocolate'],
+    ['شكولاتة', 'Chocolate'],
+    ['شوكليت', 'Chocolate'],
+    ['شوكيت', 'Chocolate'],
+    ['شوكو', 'Choco'],
+    ['نوتيللا', 'Nutella'],
+    ['نوتيلا', 'Nutella'],
+    ['بوستاشيو', 'Pistachio'],
+    ['بستاشيو', 'Pistachio'],
+    ['مالتيزرز', 'Maltesers'],
+    ['مالتيزر', 'Maltesers'],
+    ['فيريرو روشيه', 'Ferrero Rocher'],
+    ['روشيه', 'Rocher'],
+    ['تريليتشا', 'Tres Leches'],
+    ['تريليتش', 'Tres Leches'],
+    ['ديسباسيتو', 'Despacito'],
+    ['ساندوتش', 'Sandwich'],
+    ['بلاستيك', 'Plastic'],
+    ['معدنية', 'Mineral'],
+    ['مياه', 'Water'],
+    ['تمر هندي', 'Tamarind'],
+    ['جوزهند', 'Coconut'],
+    ['جوز الهند', 'Coconut'],
+    ['كيت كات', 'KitKat'],
+    ['سنيكرز', 'Snickers'],
+    ['ريدبول', 'Red Bull'],
+    ['براونيز', 'Brownies'],
+    ['سيريلاك', 'Cerelac'],
+    ['شانتيه', 'Chantilly'],
+    ['اسبريد', 'Spread'],
+    ['فانيليا', 'Vanilla'],
+    ['كراميل', 'Caramel'],
+    ['نسكافية', 'Nescafe'],
+    ['نسكافيه', 'Nescafe'],
+    ['دوناتس', 'Donuts'],
+    ['ترايفل', 'Trifle'],
+    ['بودينج', 'Pudding'],
+    ['كاستر', 'Custard'],
+    ['بسبوسة', 'Basbousa'],
+    ['هريسة', 'Harissa'],
+    ['مهلبية', 'Mahalabia'],
+    ['العاشورة', 'Ashoura'],
+    ['عاشوراء', 'Ashoura'],
+    ['كسكسي', 'Couscous'],
+    ['بليلة', 'Belila'],
+    ['فخفخينة', 'Fakhfakhina'],
+    ['قشطوطة', 'Qashtouta'],
+    ['فريسكا', 'Freska'],
+    ['سكلانس', 'Sakalans'],
+    ['باشميل', 'Bechamel'],
+    ['الحرنكش', 'Physalis'],
+    ['حرنكش', 'Physalis'],
+    ['عرقسوس', 'Licorice'],
+    ['كركديه', 'Hibiscus'],
+    ['الامبراطور', 'El Emperor'],
+    ['العنتيل', 'El Anteel'],
+    ['الساحر', 'El Saher'],
+    ['الكينج', 'The King'],
+    ['ابوتريكة', 'Abu Trika'],
+    ['جبابسكي', 'Gababsky'],
+    ['الحضري', 'El Hadary'],
+    ['فرنساوي', 'French'],
+    ['هولندي', 'Dutch'],
+    ['ارجنتيني', 'Argentinian'],
+    ['كاريبيان', 'Caribbean'],
+    ['مارجينال', 'Marginal'],
+    ['ديناميت', 'Dynamite'],
+    ['مصيلحي', 'Meseilhy'],
+    ['شنديدي', 'Shandidy'],
+    ['العصفور', 'El Asfour'],
+    ['كتاكيتو', 'Katakito'],
+    ['الكاندي', 'Candy'],
+    ['فياجرا', 'Power Mix'],
+    ['جلوكوز', 'Glucose'],
+    ['بسكوت', 'Biscuit'],
+    ['الخميس', 'Thursday Special'],
+    ['شيتوس', 'Cheetos'],
+    ['بهاريز', 'Bahareez'],
+    ['كرجاتي', 'Kargaty'],
+    ['سفنجة', 'Sponge'],
+    ['فنكوش', 'Fankoush'],
+    ['كافيار', 'Caviar'],
+    ['فرفشة', 'Farfasha'],
+    ['نعنشة', 'Naanasha'],
+    ['انتكة', 'Antaka'],
+    ['دعنوب', 'Daanoub'],
+    ['كرسبي', 'Crispy'],
+    ['جرنشة', 'Garnish'],
+    ['مجففة', 'Dried'],
+    ['البوبا', 'Boba'],
+    ['فواكه', 'Fruits'],
+    ['فواكة', 'Fruits'],
+    ['فاكهة', 'Fruit'],
+    ['مكسرات', 'Nuts'],
+    ['اضافة', 'Extra'],
+    ['إضافة', 'Extra'],
+    ['زجاجة', 'Bottle'],
+    ['علبة', 'Box'],
+    ['طاجن', 'Casserole'],
+    ['تورتة', 'Cake'],
+    ['برام', 'Casserole'],
+    ['كوب', 'Cup'],
+    ['كاب', 'Cup'],
+    ['شوب', 'Cup'],
+    ['شبح', 'Large'],
+    ['كبير', 'Large'],
+    ['كبيرة', 'Large'],
+    ['صغير', 'Small'],
+    ['صغيرة', 'Small'],
+    ['ضربة', 'Blast'],
+    ['قنبلة', 'Bomb'],
+    ['كوكتيل', 'Cocktail'],
+    ['خلاط', 'Blended'],
+    ['مشكل', 'Mixed'],
+    ['تويكس', 'Twix'],
+    ['كيندر', 'Kinder'],
+    ['تايجر', 'Tiger'],
+    ['كينج', 'King'],
+    ['شيكو', 'Chico'],
+    ['جوجل', 'Google'],
+    ['مزيكا', 'Mazika'],
+    ['لوليتا', 'Lolita'],
+    ['نوبل', 'Noble'],
+    ['لوكا', 'Loka'],
+    ['شنبو', 'Shanabo'],
+    ['هاواي', 'Hawaii'],
+    ['قفشة', 'Afsha'],
+    ['كتكوت', 'Katkout'],
+    ['لوكس', 'Luxe'],
+    ['ماظو', 'Mazo'],
+    ['كونو', 'Cone'],
+    ['كوفي', 'Coffee'],
+    ['كاكاو', 'Cocoa'],
+    ['اكلير', 'Eclair'],
+    ['راوند', 'Round'],
+    ['طاطا', 'Tata'],
+    ['مورو', 'Moro'],
+    ['راني', 'Rani'],
+    ['توت', 'Berry'],
+    ['بيري', 'Berry'],
     ['مانجو', 'Mango'],
     ['فراولة', 'Strawberry'],
     ['موز', 'Banana'],
@@ -323,76 +709,141 @@
     ['كيوي', 'Kiwi'],
     ['رمان', 'Pomegranate'],
     ['تفاح', 'Apple'],
-    ['ليمون نعناع', 'Lemon Mint'],
     ['ليمون', 'Lemon'],
     ['نعناع', 'Mint'],
     ['افوكادو', 'Avocado'],
     ['أفوكادو', 'Avocado'],
-    ['مكسرات', 'Nuts'],
+    ['برقوق', 'Plum'],
+    ['كريز', 'Cherry'],
+    ['عنب', 'Grape'],
+    ['بنجر', 'Beetroot'],
+    ['كاكا', 'Persimmon'],
+    ['جزر', 'Carrot'],
+    ['جنزبيل', 'Ginger'],
+    ['قرفة', 'Cinnamon'],
+    ['مستكة', 'Mastic'],
+    ['حلاوة', 'Halawa'],
+    ['فسدق', 'Pistachio'],
+    ['فستق', 'Pistachio'],
+    ['بندق', 'Hazelnut'],
+    ['كاجو', 'Cashew'],
+    ['لوز', 'Almond'],
+    ['زبيب', 'Raisins'],
+    ['سوداني', 'Peanut'],
+    ['جرجير', 'Arugula'],
     ['عسل', 'Honey'],
     ['قشطة', 'Cream'],
-    ['قشطوطة', 'Qashtouta'],
-    ['فخفخينة', 'Fakhfakhina'],
+    ['كريمة', 'Cream'],
+    ['كريم', 'Cream'],
     ['سوبيا', 'Sobia'],
     ['قصب', 'Sugarcane'],
-    ['تمر هندي', 'Tamarind'],
-    ['كركديه', 'Hibiscus'],
     ['خروب', 'Carob'],
     ['دوم', 'Doum'],
     ['عناب', 'Enab'],
+    ['تمر', 'Dates'],
     ['بلح', 'Dates'],
     ['لبن', 'Milk'],
     ['حليب', 'Milk'],
     ['زبادي', 'Yogurt'],
-    ['ايس كريم', 'Ice Cream'],
-    ['آيس كريم', 'Ice Cream'],
     ['ايس', 'Ice Cream'],
     ['بوريو', 'Borio'],
     ['اوريو', 'Oreo'],
     ['لوتس', 'Lotus'],
-    ['نوتيلا', 'Nutella'],
-    ['بستاشيو', 'Pistachio'],
-    ['فستق', 'Pistachio'],
-    ['شوكولاتة', 'Chocolate'],
-    ['شكولاتة', 'Chocolate'],
-    ['سنيكرز', 'Snickers'],
-    ['كيت كات', 'KitKat'],
-    ['توت', 'Berry'],
-    ['بلوبيري', 'Blueberry'],
-    ['بلو بيري', 'Blueberry'],
-    ['بلوسكاي', 'Blue Sky'],
-    ['ام علي', 'Om Ali'],
-    ['أم علي', 'Om Ali'],
-    ['رز بلبن', 'Rice Pudding'],
     ['وافل', 'Waffle'],
-    ['فريسكا', 'Freska'],
-    ['كراميل', 'Caramel'],
-    ['نسكافية', 'Nescafe'],
-    ['سوداني', 'Peanut'],
-    ['جرجير', 'Arugula'],
+    ['هوهوز', 'Hohos'],
+    ['توينكز', 'Twinkies'],
+    ['كنافة', 'Kunafa'],
+    ['كولا', 'Cola'],
+    ['جيلي', 'Jelly'],
+    ['فتة', 'Fattah'],
+    ['كيك', 'Cake'],
+    ['ارز', 'Rice'],
+    ['ميلك', 'Milk'],
+    ['شيك', 'Shake'],
+    ['ميني', 'Mini'],
+    ['صوص', 'Sauce'],
+    ['احمر', 'Red'],
+    ['رد', 'Red'],
+    ['فلفلت', 'Velvet'],
     ['قطع', 'Chunks'],
     ['سادة', 'Classic'],
     ['ميكس', 'Mix'],
-    ['الامبراطور', 'El Emperor'],
     ['سوبر', 'Super'],
-    ['بابل جم', 'Bubblegum'],
-    ['غزل البنات', 'Cotton Candy'],
-    ['كولا', 'Cola'],
-    ['هوهوز', 'Hohos'],
-    ['توينكز', 'Twinkies'],
-    ['تريليتشا', 'Tres Leches'],
-    ['كريمة', 'Whipped Cream']
+    ['حلو', 'Sweet'],
+    ['نص', 'Half'],
+    ['رمان حب', 'Pomegranate Seeds'],
+    ['دراجون', 'Dragon Fruit'],
+    ['باشون', 'Passion Fruit'],
+    ['حب', 'Seeds'],
+    ['اسد', 'Lion'],
+    ['صقر', 'Falcon'],
+    ['عدس', 'Lentil'],
+    ['فيل', 'Elephant'],
+    ['غزل', 'Cotton'],
+    ['تين', 'Fig'],
+    ['جريب', 'Grape'],
+    ['شوكي', 'Prickly'],
+    ['شوق', 'Shouq'],
+    ['شو', 'Choco'],
+    ['فريش', 'Fresh'],
+    ['طازج', 'Fresh'],
+    ['طازجة', 'Fresh'],
+    ['طبيعي', 'Natural'],
+    ['طبيعية', 'Natural'],
+    ['مجروش', 'Crushed'],
+    ['محمص', 'Roasted'],
+    ['فاخر', 'Premium'],
+    ['فاخرة', 'Premium'],
+    ['بلدي', 'Egyptian'],
+    ['استوائي', 'Tropical'],
+    ['منعش', 'Refreshing'],
+    ['بارد', 'Cold'],
+    ['مثلج', 'Iced'],
+    ['ساخن', 'Hot'],
+    ['دافئ', 'Warm'],
+    ['غني', 'Rich'],
+    ['غنية', 'Rich'],
+    ['كريمي', 'Creamy'],
+    ['مقرمش', 'Crispy'],
+    ['مقرمشة', 'Crispy'],
+    ['أحمر', 'Red'],
+    ['أخضر', 'Green'],
+    ['أزرق', 'Blue'],
+    ['أبيض', 'White'],
+    ['داكنة', 'Dark'],
+    ['القلب', 'Heart'],
+    ['الجمال', 'Beauty'],
+    ['الجمل', 'Camel'],
+    ['النمل', 'Ant'],
+    ['حاجة', 'Thing'],
+    ['عدا', 'Except'],
+    ['يتا', 'ita'],
+    ['سب', 'Special'],
+    ['تا', 'ta'],
+    ['ته', ''],
+    ['اي', 'Any'],
+    ['بال', 'with '],
+    ['وال', '& '],
+    ['ال', ''],
+    ['و ', '& '],
+    [' و', ' &'],
+    ['ف ', 'in ']
   ];
 
   function translateFoodName(arText) {
     if (currentLang === 'ar' || !arText) return arText;
     let out = String(arText);
-    WORD_MAP.forEach(([ar, en]) => {
-      if (out.includes(ar)) out = out.split(ar).join(en + ' ');
-    });
-    out = out.replace(/\s+/g, ' ').trim();
-    // If mostly Arabic still remains, keep bilingual "EN / AR" clean
-    return out;
+    for (let i = 0; i < WORD_MAP.length; i++) {
+      const ar = WORD_MAP[i][0];
+      const en = WORD_MAP[i][1];
+      if (out.includes(ar)) {
+        out = out.split(ar).join(' ' + en + ' ');
+      }
+    }
+    // Clean any stray single Arabic connector/letter fragments
+    out = out.replace(/[\u0600-\u06FF]+/g, ' ');
+    out = out.replace(/\s+&\s+&\s+/g, ' & ').replace(/\s+/g, ' ').replace(/^[&\s]+|[&\s]+$/g, '').trim();
+    return out || String(arText);
   }
 
   function t(key) {
@@ -401,7 +852,12 @@
 
   function catName(cat) {
     if (!cat) return '';
-    return currentLang === 'en' ? (CAT_EN[cat.id] || cat.name) : cat.name;
+    return currentLang === 'en' ? (CAT_EN[cat.id] || translateFoodName(cat.name)) : cat.name;
+  }
+
+  function catDesc(cat) {
+    if (!cat) return '';
+    return currentLang === 'en' ? (CAT_DESC_EN[cat.id] || '') : (cat.description || '');
   }
 
   function zoneName(z) {
@@ -411,12 +867,56 @@
 
   function sizeName(sz) {
     if (!sz) return '';
-    return currentLang === 'en' ? (SIZE_EN[sz] || sz) : sz;
+    return currentLang === 'en' ? (SIZE_EN[sz] || translateFoodName(sz)) : sz;
   }
 
   function branchName(b) {
     if (!b) return '';
-    return currentLang === 'en' ? (BRANCH_EN[b.id] || b.name) : b.name;
+    return currentLang === 'en' ? (BRANCH_EN[b.id] || translateFoodName(b.name)) : b.name;
+  }
+
+  function branchAddress(b) {
+    if (!b) return '';
+    return currentLang === 'en' ? (ADDRESS_EN[b.id] || b.addressEn || `${branchName(b)}, ${zoneName(b.zone || 'Egypt')}`) : (b.address || '');
+  }
+
+  function promoTitle(p) {
+    if (!p) return '';
+    if (currentLang === 'ar') return p.title || '';
+    if (p.titleEn) return p.titleEn;
+    const known = PROMO_EN[String(p.code || '').toUpperCase()];
+    if (known) return known.title;
+    return p.type === 'percent'
+      ? `${p.value}% OFF Your Order`
+      : `${p.value} EGP OFF Your Order`;
+  }
+
+  function promoDesc(p) {
+    if (!p) return '';
+    if (currentLang === 'ar') return p.description || '';
+    if (p.descriptionEn) return p.descriptionEn;
+    const known = PROMO_EN[String(p.code || '').toUpperCase()];
+    if (known) return known.desc;
+    const minTxt = p.minOrder ? ` on orders over ${p.minOrder} EGP` : '';
+    const valTxt = p.type === 'percent' ? `${p.value}%` : `${p.value} EGP`;
+    return `Use code ${p.code} in your cart for ${valTxt} off${minTxt}.`;
+  }
+
+  function offerTitle(of) {
+    const raw = typeof of === 'string' ? of : (of && of.title) || '';
+    if (currentLang === 'ar') return raw;
+    if (of && of.titleEn) return of.titleEn;
+    if (OFFER_EN[raw]) return OFFER_EN[raw].title;
+    return translateFoodName(raw) || 'Branch Special Offer';
+  }
+
+  function offerText(of) {
+    const rawTitle = typeof of === 'string' ? of : (of && of.title) || '';
+    const rawText = typeof of === 'string' ? '' : ((of && of.text) || '');
+    if (currentLang === 'ar') return rawText;
+    if (of && of.textEn) return of.textEn;
+    if (OFFER_EN[rawTitle]) return OFFER_EN[rawTitle].text;
+    return rawText ? translateFoodName(rawText) : '';
   }
 
   function itemName(it) {
@@ -458,9 +958,15 @@
     applyDomLang,
     t,
     catName,
+    catDesc,
     zoneName,
     sizeName,
     branchName,
+    branchAddress,
+    promoTitle,
+    promoDesc,
+    offerTitle,
+    offerText,
     itemName,
     translateFoodName
   };

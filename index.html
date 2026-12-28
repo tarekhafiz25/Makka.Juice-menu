@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css?v=2026.4">
-  <link rel="stylesheet" href="css/menu.css?v=2026.4">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.7">
+  <link rel="stylesheet" href="css/menu.css?v=2026.7">
 </head>
 <body>
 <div class="app-shell">
@@ -206,8 +206,8 @@
       <div class="footer-brand">
         <img src="assets/logo.webp" alt="شعار عصير مكة">
         <div>
-          <strong style="font-size:17px;color:#fff;display:block">عصير مكة — Makka Juice Egypt</strong>
-          <span style="font-size:13px;color:rgba(255,255,255,0.75)">الخط الساخن الموحد: <b dir="ltr">17370</b> · <span id="footerCloudStatus">جاهز للربط السحابي Supabase</span> · © 2026</span>
+          <strong style="font-size:17px;color:#fff;display:block" data-i18n="footerBrand">عصير مكة — Makka Juice Egypt</strong>
+          <span style="font-size:13px;color:rgba(255,255,255,0.75)"><span data-i18n="footerHotline">الخط الساخن الموحد:</span> <b dir="ltr">17370</b> · <span id="footerCloudStatus" data-i18n="footerCloudLocal">💾 وضع محلي</span> · © 2026</span>
         </div>
       </div>
       <div class="footer-links">
@@ -318,10 +318,10 @@
     </div>
     <div class="modal-body">
       <div class="loyalty-hero-card">
-        <div style="font-size:13px;opacity:0.9">اكسب 5% كاش باك تلقائياً على كل طلب برقم موبايلك!</div>
+        <div style="font-size:13px;opacity:0.9" data-i18n="loyaltyHeroSub">اكسب 5% كاش باك تلقائياً على كل طلب برقم موبايلك!</div>
         <div class="promo-input-row" style="margin-top:10px">
           <input type="tel" id="loyaltyLookupPhone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right;background:#fff;color:#18231B;border-radius:var(--r-pill);padding:9px 14px;border:0;font-weight:800">
-          <button type="button" class="btn-primary" id="loyaltyLookupBtn" style="padding:9px 18px;font-size:13px">🔍 عرض رصيدي</button>
+          <button type="button" class="btn-primary" id="loyaltyLookupBtn" style="padding:9px 18px;font-size:13px" data-i18n="loyaltyCheckBtn">🔍 عرض رصيدي</button>
         </div>
       </div>
       <div id="loyaltyResultBox"></div>
@@ -345,18 +345,18 @@
 <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
   <div class="modal-panel">
     <div class="modal-header">
-      <h3 id="qrTitle">📱 كود QR ورابط الفرع المباشر</h3>
+      <h3 id="qrTitle" data-i18n="qrModalTitle">📱 كود QR ورابط الفرع المباشر</h3>
       <button type="button" class="close-btn" data-close-modal="qrModal" aria-label="إغلاق">×</button>
     </div>
     <div class="modal-body">
       <div class="qr-preview-box">
         <strong id="qrBranchLabel" style="font-size:18px;color:var(--brand-green-900)">فرع سموحة 1</strong>
-        <p style="font-size:13px;color:var(--ink-500)">امسح الكود بكاميرا الموبايل لفتح منيو وأسعار هذا الفرع مباشرة</p>
-        <img id="qrModalImg" src="" alt="QR Code للفرع">
+        <p style="font-size:13px;color:var(--ink-500)" data-i18n="qrModalSub">امسح الكود بكاميرا الموبايل لفتح منيو وأسعار هذا الفرع مباشرة</p>
+        <img id="qrModalImg" src="" alt="QR Code">
         <div class="qr-url-code" id="qrUrlText"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-          <button type="button" class="btn-primary" id="copyQrLinkBtn">📋 نسخ رابط الفرع</button>
-          <a class="mini-btn" id="openQrMapBtn" target="_blank" rel="noopener" href="#">🗺️ الموقع على الخريطة</a>
+          <button type="button" class="btn-primary" id="copyQrLinkBtn" data-i18n="copyBranchLinkBtn">📋 نسخ رابط الفرع</button>
+          <a class="mini-btn" id="openQrMapBtn" target="_blank" rel="noopener" href="#" data-i18n="openMapBtn">🗺️ الموقع على الخريطة</a>
         </div>
       </div>
     </div>
@@ -430,7 +430,7 @@
         <div class="form-field" style="margin-top:10px">
           <label for="promoCodeInput" data-i18n="promoLabel">كود الخصم (اختياري)</label>
           <div class="promo-input-row">
-            <input type="text" id="promoCodeInput" placeholder="مثال: MAKKA10">
+            <input type="text" id="promoCodeInput" data-i18n-ph="promoPh" placeholder="مثال: MAKKA10">
             <button type="button" class="mini-btn green" id="applyPromoBtn" data-i18n="applyBtn">تطبيق</button>
           </div>
           <small id="promoFeedback" style="font-size:12px;font-weight:700"></small>
@@ -449,11 +449,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=2026.6"></script>
-<script src="menu-config.js?v=2026.6"></script>
-<script src="js/supabase-client.js?v=2026.6"></script>
-<script src="js/i18n.js?v=2026.6"></script>
-<script src="js/store.js?v=2026.6"></script>
-<script src="js/menu-app.js?v=2026.6"></script>
+<script src="supabase-config.js?v=2026.7"></script>
+<script src="menu-config.js?v=2026.7"></script>
+<script src="js/supabase-client.js?v=2026.7"></script>
+<script src="js/i18n.js?v=2026.7"></script>
+<script src="js/store.js?v=2026.7"></script>
+<script src="js/menu-app.js?v=2026.7"></script>
 </body>
 </html>

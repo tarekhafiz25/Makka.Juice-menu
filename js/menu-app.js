@@ -145,6 +145,10 @@
     I18n.applyDomLang();
     const isEn = I18n.getLang() === 'en';
     if ($('langToggleBtn')) $('langToggleBtn').textContent = isEn ? 'عربي' : 'EN';
+    if ($('footerCloudStatus')) {
+      const online = window.MakkaSupabase && window.MakkaSupabase.isConnected();
+      $('footerCloudStatus').textContent = online ? I18n.t('footerCloudOnline') : I18n.t('footerCloudLocal');
+    }
     if (currentBranch) {
       updateBranchUI();
       renderPromos();
@@ -218,7 +222,7 @@
     $('heroBranchStatus').textContent = I18n.getLang() === 'en'
       ? (b.is24h ? I18n.t('open24h') : (st.open ? I18n.t('openNow') : I18n.t('closedNow')))
       : st.text;
-    $('heroBranchAddr').textContent = b.address || '';
+    $('heroBranchAddr').textContent = I18n.branchAddress(b);
     $('heroPriceTierLabel').textContent = '🏷️ ' + (I18n.getLang() === 'en' ? (b.priceTier === 'sahel' ? 'North Coast Prices' : 'Branch Prices') : tier.badge);
     $('heroDeliveryFee').textContent = typeof b.deliveryFee === 'number'
       ? `${I18n.t('deliveryFeePrefix')} ${formatMoney(b.deliveryFee)}`
@@ -255,8 +259,8 @@
       cards.push(`
         <div class="promo-card">
           <div>
-            <strong>🎁 ${escapeHtml(p.title)}</strong>
-            <p>${escapeHtml(p.description)}</p>
+            <strong>🎁 ${escapeHtml(I18n.promoTitle(p))}</strong>
+            <p>${escapeHtml(I18n.promoDesc(p))}</p>
           </div>
           <button type="button" class="promo-code-btn" data-copy-promo="${escapeHtml(p.code)}">
             ${escapeHtml(p.code)}
@@ -266,15 +270,15 @@
     });
 
     (b.offers || []).forEach(of => {
-      const title = typeof of === 'string' ? of : of.title;
-      const text = typeof of === 'string' ? '' : (of.text || '');
+      const title = I18n.offerTitle(of);
+      const text = I18n.offerText(of);
       cards.push(`
         <div class="promo-card branch-offer">
           <div>
             <strong>🌿 ${escapeHtml(title)}</strong>
             ${text ? `<p>${escapeHtml(text)}</p>` : ''}
           </div>
-          <span class="branch-tier-tag">${I18n.getLang() === 'en' ? 'Branch Offer' : 'عرض الفرع'}</span>
+          <span class="branch-tier-tag">${I18n.t('branchOfferTag')}</span>
         </div>
       `);
     });
@@ -287,7 +291,7 @@
         const code = btn.dataset.copyPromo;
         if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
         if ($('promoCodeInput')) $('promoCodeInput').value = code;
-        Store.toast(I18n.getLang() === 'en' ? `Promo code ${code} copied!` : `تم نسخ كود الخصم ${code} — استخدمه في السلة!`, 'success');
+        Store.toast(I18n.getLang() === 'en' ? `Promo code ${code} copied — apply it in your cart!` : `تم نسخ كود الخصم ${code} — استخدمه في السلة!`, 'success');
       };
     });
   }
@@ -462,7 +466,7 @@
               <span style="font-size:24px">${cat.icon}</span>
               <div>
                 <h3>${escapeHtml(I18n.catName(cat))}</h3>
-                <span>${escapeHtml(I18n.getLang() === 'en' ? '' : (cat.description || ''))}</span>
+                <span>${escapeHtml(I18n.catDesc(cat))}</span>
               </div>
             </div>
             <span class="cat-count-badge">${filtered.length} ${I18n.t('itemsCountSuffix')}</span>
@@ -749,7 +753,7 @@
     box.style.display = 'flex';
     if (paymentMethod === 'instapay') {
       box.innerHTML = `
-        <div><strong>⚡ التحويل عبر إنستا باي (InstaPay):</strong></div>
+        <div><strong>${I18n.t('payInstapayTitle')}</strong></div>
         <div class="pay-handle-row">
           <span dir="ltr">${escapeHtml(handle)}</span>
           <button type="button" class="mini-btn green" id="copyPayTargetBtn">${I18n.t('copyHandle')}</button>
@@ -761,7 +765,7 @@
       `;
     } else if (paymentMethod === 'wallet') {
       box.innerHTML = `
-        <div><strong>📱 التحويل عبر فودافون كاش / المحافظ الإلكترونية:</strong></div>
+        <div><strong>${I18n.t('payWalletTitle')}</strong></div>
         <div class="pay-handle-row">
           <span dir="ltr">${escapeHtml(walletNum)}</span>
           <button type="button" class="mini-btn green" id="copyPayTargetBtn">${I18n.t('copyHandle')}</button>
@@ -773,13 +777,13 @@
       `;
     } else if (paymentMethod === 'card') {
       const linkHtml = pCfg.paymobUrl
-        ? `<a class="btn-primary" href="${escapeHtml(pCfg.paymobUrl)}" target="_blank" rel="noopener" style="padding:8px 14px;font-size:12.5px">💳 ادفع الآن عبر Paymob / Apple Pay ↗</a>`
-        : `<div style="color:var(--brand-green-800);font-weight:700">💳 سيحضر المندوب ماكينة الدفع بالفيزا / الماستركارد مع الطلب، أو يمكنك إرفاق مرجع الدفع الإلكتروني أدناه.</div>`;
+        ? `<a class="btn-primary" href="${escapeHtml(pCfg.paymobUrl)}" target="_blank" rel="noopener" style="padding:8px 14px;font-size:12.5px">${I18n.t('payCardOnline')}</a>`
+        : `<div style="color:var(--brand-green-800);font-weight:700">${I18n.t('payCardPos')}</div>`;
       box.innerHTML = `
         ${linkHtml}
         <div class="form-field">
           <label for="payRefInput">${I18n.t('paymentRefLabel')}</label>
-          <input type="text" id="payRefInput" value="${escapeHtml(paymentRef)}" placeholder="اختياري">
+          <input type="text" id="payRefInput" value="${escapeHtml(paymentRef)}" placeholder="${escapeHtml(I18n.t('optionalPh'))}">
         </div>
       `;
     }
@@ -789,7 +793,7 @@
       copyBtn.onclick = () => {
         const val = paymentMethod === 'instapay' ? handle : walletNum;
         if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
-        Store.toast(`تم نسخ ${val}`, 'success');
+        Store.toast(`${I18n.t('copiedToast')} ${val}`, 'success');
       };
     }
     const refIn = $('payRefInput');
@@ -816,9 +820,9 @@
       box.style.display = 'block';
       box.innerHTML = `
         <div style="font-weight:800;color:var(--brand-green-900)">
-          🏆 ${I18n.t('loyaltyEarnHint')} <strong style="color:var(--mango-600)">+${earned} ${I18n.t('pointsWord')}</strong> (${lCfg.cashbackPercent || 5}% كاش باك)
+          🏆 ${I18n.t('loyaltyEarnHint')} <strong style="color:var(--mango-600)">+${earned} ${I18n.t('pointsWord')}</strong> (${lCfg.cashbackPercent || 5}% ${I18n.t('loyaltyCashbackWord')})
         </div>
-        <div style="font-size:11.5px;color:var(--ink-500);margin-top:2px">أدخل رقم موبايلك بالأعلى لحفظ النقاط واستخدام رصيدك السابق.</div>
+        <div style="font-size:11.5px;color:var(--ink-500);margin-top:2px">${I18n.t('loyaltyPhoneHint')}</div>
       `;
       return;
     }
@@ -834,7 +838,7 @@
     box.style.display = 'block';
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <strong style="color:var(--brand-green-900)">🏆 رصيدك: ${pts} ${I18n.t('pointsWord')} (${formatMoney(egpVal)})</strong>
+        <strong style="color:var(--brand-green-900)">${I18n.t('loyaltyBalancePrefix')} ${pts} ${I18n.t('pointsWord')} (${formatMoney(egpVal)})</strong>
         <span style="background:${tier.bg};color:${tier.color};padding:2px 9px;border-radius:999px;font-size:11px;font-weight:900">${I18n.getLang() === 'en' ? tier.nameEn : tier.name}</span>
       </div>
       <div style="font-size:11.5px;color:var(--brand-green-700);font-weight:700;margin-top:3px">
@@ -845,7 +849,7 @@
           <span>🎁 ${I18n.t('loyaltyUseCashback')} (-${formatMoney(Math.min(egpVal, subtotal))})</span>
           <input type="checkbox" id="redeemLoyaltyCheck" ${redeemLoyalty ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--brand-green-700)">
         </label>
-      ` : `<div style="font-size:11px;color:var(--ink-500);margin-top:3px">الحد الأدنى للاستبدال ${formatMoney(minRedeem)}</div>`}
+      ` : `<div style="font-size:11px;color:var(--ink-500);margin-top:3px">${I18n.t('loyaltyMinRedeem')}: ${formatMoney(minRedeem)}</div>`}
     `;
 
     const chk = $('redeemLoyaltyCheck');
@@ -862,15 +866,15 @@
     const phone = Store.normalizePhone($('loyaltyLookupPhone').value);
     const resBox = $('loyaltyResultBox');
     if (!phone || phone.length < 10) {
-      Store.toast('أدخل رقم موبايل صحيح مكون من 11 رقم', 'warning');
+      Store.toast(I18n.getLang() === 'en' ? 'Please enter a valid 11-digit mobile number' : 'أدخل رقم موبايل صحيح مكون من 11 رقم', 'warning');
       return;
     }
     const cust = await Store.lookupCustomerLive(phone);
     if (!cust) {
       resBox.innerHTML = `
         <div class="empty-state">
-          <strong>أهلاً بك في برنامج ولاء عصير مكة! 🎉</strong>
-          <p>لم نجد رصيداً مسجلاً لهذا الرقم بعد — اطلب أول أوردر واكتب رقمك <b>${escapeHtml(phone)}</b> في السلة لتبدأ فوراً في تجميع <b>5% كاش باك</b>!</p>
+          <strong>${I18n.t('loyaltyWelcomeTitle')}</strong>
+          <p>${I18n.t('loyaltyWelcomeSub')}</p>
         </div>
       `;
       return;
@@ -884,14 +888,14 @@
             <strong style="font-size:17px">${escapeHtml(cust.name)}</strong>
             <div style="font-size:12px;color:var(--ink-500)" dir="ltr">${escapeHtml(cust.phone)}</div>
           </div>
-          <span style="background:${tier.bg};color:${tier.color};padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:900">${tier.name}</span>
+          <span style="background:${tier.bg};color:${tier.color};padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:900">${I18n.getLang() === 'en' ? tier.nameEn : tier.name}</span>
         </div>
         <div class="loyalty-stats-grid">
-          <div class="loyalty-stat"><strong>${cust.points}</strong><span>نقطة متاحة</span></div>
-          <div class="loyalty-stat"><strong>${formatMoney(egp)}</strong><span>قيمة الكاش باك</span></div>
-          <div class="loyalty-stat"><strong>${cust.totalOrders}</strong><span>إجمالي الطلبات</span></div>
+          <div class="loyalty-stat"><strong>${cust.points}</strong><span>${I18n.t('loyaltyAvailPts')}</span></div>
+          <div class="loyalty-stat"><strong>${formatMoney(egp)}</strong><span>${I18n.t('loyaltyCashbackVal')}</span></div>
+          <div class="loyalty-stat"><strong>${cust.totalOrders}</strong><span>${I18n.t('loyaltyTotalOrders')}</span></div>
         </div>
-        <button type="button" class="btn-primary" id="usePhoneInCartBtn" style="width:100%">استخدام هذا الرقم في السلة</button>
+        <button type="button" class="btn-primary" id="usePhoneInCartBtn" style="width:100%">${I18n.t('loyaltyUsePhoneBtn')}</button>
       </div>
     `;
     $('usePhoneInCartBtn').onclick = () => {
@@ -921,13 +925,13 @@
   async function openTrackModal(orderId, waUrlOptional) {
     const id = orderId || Store.getLastOrderId();
     if (!id) {
-      Store.toast('لا يوجد طلب حالي لتتبعه', 'warning');
+      Store.toast(I18n.getLang() === 'en' ? 'No recent order to track' : 'لا يوجد طلب حالي لتتبعه', 'warning');
       return;
     }
     trackedOrderId = id;
     const ord = await Store.fetchOrderLive(id);
     if (!ord) {
-      Store.toast('لم يتم العثور على الطلب', 'warning');
+      Store.toast(I18n.getLang() === 'en' ? 'Order not found' : 'لم يتم العثور على الطلب', 'warning');
       return;
     }
 
@@ -946,33 +950,36 @@
     }).join('');
 
     const itemsHtml = (ord.items || []).map(it =>
-      `<div class="summary-line"><span>${escapeHtml(it.name)} ${it.size ? `(${escapeHtml(it.size)})` : ''} ×${it.qty}</span><strong>${formatMoney((Number(it.price) || 0) * (Number(it.qty) || 1))}</strong></div>`
+      `<div class="summary-line"><span>${escapeHtml(I18n.getLang() === 'en' ? I18n.translateFoodName(it.name) : it.name)} ${it.size ? `(${escapeHtml(I18n.sizeName(it.size))})` : ''} ×${it.qty}</span><strong>${formatMoney((Number(it.price) || 0) * (Number(it.qty) || 1))}</strong></div>`
     ).join('');
+
+    const ordBranchObj = config.branches.find(b => b.id === ord.branchId);
+    const ordBranchDisp = ordBranchObj ? I18n.branchName(ordBranchObj) : ord.branchName;
 
     $('trackModalBody').innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div>
-          <strong style="font-size:18px;color:var(--brand-green-900)">طلب رقم ${escapeHtml(ord.id)}</strong>
-          <div style="font-size:12.5px;color:var(--ink-500)">📍 فرع ${escapeHtml(ord.branchName)} · ${new Date(ord.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div>
+          <strong style="font-size:18px;color:var(--brand-green-900)">${I18n.t('trackOrderNum')} ${escapeHtml(ord.id)}</strong>
+          <div style="font-size:12.5px;color:var(--ink-500)">📍 ${I18n.t('branchPrefix')}${escapeHtml(ordBranchDisp)} · ${new Date(ord.at).toLocaleTimeString(I18n.getLang() === 'en' ? 'en-US' : 'ar-EG', { hour: '2-digit', minute: '2-digit' })}</div>
         </div>
-        <span class="status-pill ${ord.status === 'cancelled' ? 'closed' : 'open'}">${ord.status === 'cancelled' ? 'ملغي' : (steps[Math.max(0, curRank)].label)}</span>
+        <span class="status-pill ${ord.status === 'cancelled' ? 'closed' : 'open'}">${ord.status === 'cancelled' ? I18n.t('trackCancelled') : (steps[Math.max(0, curRank)].label)}</span>
       </div>
       <div class="track-steps">${stepsHtml}</div>
-      ${ord.loyaltyEarned ? `<div class="upsell-nudge" style="background:var(--brand-green-50);border-color:var(--brand-green-600);color:var(--brand-green-900)">⭐ مبروك! تمت إضافة <strong>+${ord.loyaltyEarned} نقطة كاش باك</strong> لمحفظة ولائك!</div>` : ''}
+      ${ord.loyaltyEarned ? `<div class="upsell-nudge" style="background:var(--brand-green-50);border-color:var(--brand-green-600);color:var(--brand-green-900)">${I18n.t('trackCongratsPts')} <strong>+${ord.loyaltyEarned} ${I18n.t('pointsWord')}</strong></div>` : ''}
       <div class="summary-box">
         ${itemsHtml}
         <div class="summary-line total"><span>${I18n.t('finalTotalLabel')}</span><span>${formatMoney(ord.total)}</span></div>
       </div>
-      <div style="font-size:12px;color:var(--ink-500);text-align:center">يتم تحديث حالة طلبك تلقائياً لحظة بلحظة فور تغيّرها من شاشة الفرع ⚡</div>
+      <div style="font-size:12px;color:var(--ink-500);text-align:center">${I18n.t('trackLiveNote')}</div>
     `;
 
     const waHref = waUrlOptional || Store.buildWaUrl(
-      (config.branches.find(b => b.id === ord.branchId) || currentBranch).whatsapp,
+      (ordBranchObj || currentBranch).whatsapp,
       `مرحباً عصير مكة — بخصوص الطلب رقم ${ord.id}`
     );
     $('trackModalFooter').innerHTML = `
-      <button type="button" class="mini-btn" id="refreshTrackBtn">🔄 تحديث الحالة</button>
-      <a class="btn-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener" style="flex:1">💬 متابعة مع الفرع عبر واتساب</a>
+      <button type="button" class="mini-btn" id="refreshTrackBtn">${I18n.t('trackRefreshBtn')}</button>
+      <a class="btn-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener" style="flex:1">${I18n.t('trackWaFollow')}</a>
     `;
     $('refreshTrackBtn').onclick = () => openTrackModal(id, waHref);
 
@@ -1139,7 +1146,7 @@
     if (!found) {
       appliedPromo = null;
       fb.style.color = 'var(--danger)';
-      fb.textContent = '❌ كود الخصم غير صالح أو غير متاح لهذا الفرع.';
+      fb.textContent = I18n.t('promoInvalid');
       renderCart();
       return;
     }
@@ -1148,13 +1155,13 @@
     if (found.minOrder && subtotal < found.minOrder) {
       appliedPromo = null;
       fb.style.color = 'var(--warning)';
-      fb.textContent = `⚠️ الحد الأدنى لاستخدام هذا الكود هو ${found.minOrder} ج.م.`;
+      fb.textContent = `${I18n.t('promoMinPrefix')} ${formatMoney(found.minOrder)}`;
       renderCart();
       return;
     }
     appliedPromo = found;
     fb.style.color = 'var(--brand-green-700)';
-    fb.textContent = `✅ تم تطبيق الخصم: ${found.title}`;
+    fb.textContent = `${I18n.t('promoApplied')} ${I18n.promoTitle(found)}`;
     renderCart();
   }
 
@@ -1336,7 +1343,7 @@
             </div>
             <span class="status-pill ${st.cls}">${st.open ? I18n.t('openNow') : I18n.t('closedNow')}</span>
           </div>
-          <p class="branch-card-addr">📍 ${escapeHtml(b.address || '')}</p>
+          <p class="branch-card-addr">📍 ${escapeHtml(I18n.branchAddress(b))}</p>
           <div class="branch-card-meta">
             <span class="branch-tier-tag ${b.priceTier === 'sahel' ? 'sahel' : ''}">🏷️ ${escapeHtml(I18n.getLang() === 'en' ? (b.priceTier === 'sahel' ? 'Sahel' : 'Standard') : tier.short)}</span>
             <span class="branch-card-wa">💬 ${escapeHtml(b.whatsapp)}</span>
@@ -1518,7 +1525,7 @@
     Store.onSync(async (ev) => {
       if (ev && ev.type === 'cloud_status') {
         const lbl = $('footerCloudStatus');
-        if (lbl) lbl.textContent = ev.status === 'connected' ? '☁️ متصل سحابياً بـ Supabase Realtime' : '💾 وضع محلي (جاهز لـ Supabase)';
+        if (lbl) lbl.textContent = ev.status === 'connected' ? I18n.t('footerCloudOnline') : I18n.t('footerCloudLocal');
         return;
       }
       if (ev && ev.type === 'order_status_updated') {
@@ -1558,7 +1565,7 @@
       // Connect to Supabase Realtime asynchronously (zero blocking!)
       Store.initCloud().then((ok) => {
         const lbl = $('footerCloudStatus');
-        if (lbl) lbl.textContent = ok ? '☁️ متصل سحابياً بـ Supabase Realtime' : '💾 وضع محلي (جاهز لـ Supabase)';
+        if (lbl) lbl.textContent = ok ? I18n.t('footerCloudOnline') : I18n.t('footerCloudLocal');
       });
     } catch (err) {
       console.error(err);

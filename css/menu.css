@@ -1999,3 +1999,28 @@
   box-shadow: var(--shadow-green);
 }
 
+/* ===== Crisp LTR English Mode Geometry Polish ===== */
+[dir="ltr"] .promo-card {
+  border-right: 1px solid var(--border-soft);
+  border-left: 4px solid var(--mango-500);
+}
+[dir="ltr"] .promo-card.branch-offer {
+  border-left-color: var(--brand-green-600);
+}
+[dir="ltr"] .pm-ingredients-card {
+  border-right: 1px solid var(--brand-green-100);
+  border-left: 4px solid var(--brand-green-600);
+}
+[dir="ltr"] .search-box input {
+  padding: 0 16px 0 42px;
+}
+[dir="ltr"] .search-icon {
+  right: auto;
+  left: 15px;
+}
+[dir="ltr"] #custPhone,
+[dir="ltr"] #loyaltyLookupPhone {
+  text-align: left !important;
+}
+
+
