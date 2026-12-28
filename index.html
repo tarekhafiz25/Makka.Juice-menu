@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css?v=2026.2">
-  <link rel="stylesheet" href="css/menu.css?v=2026.2">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.3">
+  <link rel="stylesheet" href="css/menu.css?v=2026.3">
 </head>
 <body>
 <div class="app-shell">
@@ -19,7 +19,7 @@
   <div class="utility-bar">
     <div class="utility-inner">
       <div class="utility-left">
-        <span>🌿 عصائر طبيعية 100% — الإسكندرية · البحيرة · الساحل الشمالي</span>
+        <span>🌿 عصائر طبيعية 100% — الإسكندرية · القاهرة والجيزة · الدلتا · الساحل الشمالي</span>
       </div>
       <div class="utility-right">
         <a class="utility-hotline" href="tel:17370">📞 الخط الساخن: <span dir="ltr">17370</span></a>
@@ -35,7 +35,7 @@
         <img class="nav-logo" src="assets/logo.webp" alt="شعار عصير مكة Makka Juice">
         <div class="nav-brand-text">
           <strong>عصير مكة</strong>
-          <span>Makka Juice Alexandria</span>
+          <span>Makka Juice</span>
         </div>
       </a>
 
@@ -47,7 +47,7 @@
       </button>
 
       <div class="nav-actions">
-        <button type="button" class="icon-btn" id="openQrModalBtn" title="كود QR للفرع">
+        <button type="button" class="icon-btn qr-nav-btn" id="openQrModalBtn" title="كود QR للفرع">
           <span>📱</span><span class="hide-sm">QR الفرع</span>
         </button>
         <button type="button" class="icon-btn cart-nav-btn" id="openCartBtn" aria-label="فتح سلة الطلبات">
@@ -75,7 +75,7 @@
           </div>
 
           <p class="hero-subtitle">
-            أطعم عصائر طبيعية 100% وميكسات حصرية وحلويات طازجة يومياً. اختار فرعك لتظهر أسعاره الخاصة ورقم الواتساب المباشر لطلبك في ثوانٍ.
+            أطعم عصائر طبيعية 100% وميكسات حصرية وحلويات طازجة يومياً. اختار فرعك في الإسكندرية أو القاهرة والجيزة أو الدلتا والساحل لتظهر أسعاره الخاصة ورقم الواتساب المباشر.
           </p>
 
           <div class="hero-branch-panel">
@@ -127,8 +127,8 @@
       <div class="featured-rail" id="featuredRail"></div>
     </section>
 
-    <!-- Sticky Search & Category Filter Bar -->
-    <section class="menu-controls" aria-label="البحث وتصفية المنيو">
+    <!-- Non-Sticky Search & Quick Filters (scrolls away cleanly so mobile view stays spacious) -->
+    <section class="menu-search-bar" aria-label="البحث والتصفية السريعة">
       <div class="search-filter-row">
         <div class="search-box">
           <span class="search-icon">🔍</span>
@@ -138,12 +138,16 @@
           <button type="button" class="qfilter-btn active" data-qf="all">الكل</button>
           <button type="button" class="qfilter-btn" data-qf="featured">⭐ الأكثر طلباً</button>
           <button type="button" class="qfilter-btn" data-qf="budget">💚 أقل من 40 ج</button>
-          <button type="button" class="qfilter-btn" data-qf="drinks">🥤 مشروبات فقط</button>
-          <button type="button" class="qfilter-btn" data-qf="sweets">🍮 حلويات وعلب</button>
+          <button type="button" class="qfilter-btn" data-qf="drinks">🥤 مشروبات</button>
+          <button type="button" class="qfilter-btn" data-qf="sweets">🍮 حلويات</button>
         </div>
       </div>
-      <div class="cat-rail" id="categoryRail"></div>
     </section>
+
+    <!-- Slim Sticky Single-Row Category Pills Bar -->
+    <nav class="cat-sticky-bar" aria-label="أقسام المنيو">
+      <div class="cat-rail" id="categoryRail"></div>
+    </nav>
 
     <!-- Menu List Container -->
     <section id="menuSection">
@@ -158,11 +162,12 @@
     <section class="section-block" id="branchesSection">
       <div class="section-head">
         <div>
-          <h2>📍 فروع عصير مكة</h2>
-          <p>لكل فرع أسعاره الخاصة ورقم واتساب مباشر ورابط QR مستقل — اضغط على أي فرع لتفعيل منيوه فوراً</p>
+          <h2>📍 فروع عصير مكة في مصر</h2>
+          <p>الإسكندرية · القاهرة والجيزة · الدلتا · الساحل الشمالي — لكل فرع أسعاره الخاصة ورقم واتساب مباشر</p>
         </div>
         <button type="button" class="mini-btn green" id="nearestBranchBtn2">🧭 تحديد أقرب فرع بالـ GPS</button>
       </div>
+      <div class="zone-filter-pills" id="branchesSectionZones"></div>
       <div class="branches-grid" id="branchesGrid"></div>
     </section>
   </main>
@@ -266,9 +271,10 @@
     </div>
     <div class="modal-body">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input type="search" id="branchSearchInput" placeholder="ابحث باسم الفرع أو المنطقة (سموحة، ميامي، الساحل...)" style="flex:1;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:var(--r-pill)">
+        <input type="search" id="branchSearchInput" placeholder="ابحث باسم الفرع أو المنطقة (سموحة، العباسية، فيصل، الشيخ زايد، الساحل...)" style="flex:1;min-width:200px;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:var(--r-pill)">
         <button type="button" class="btn-primary" id="modalNearestBtn" style="padding:10px 16px;font-size:13px">🧭 أقرب فرع إليّ</button>
       </div>
+      <div class="zone-filter-pills" id="branchModalZones"></div>
       <div id="branchModalList" class="branches-grid"></div>
     </div>
   </div>
@@ -352,8 +358,8 @@
   </div>
 </div>
 
-<script src="menu-config.js?v=2026.2"></script>
-<script src="js/store.js?v=2026.2"></script>
-<script src="js/menu-app.js?v=2026.2"></script>
+<script src="menu-config.js?v=2026.3"></script>
+<script src="js/store.js?v=2026.3"></script>
+<script src="js/menu-app.js?v=2026.3"></script>
 </body>
 </html>

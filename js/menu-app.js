@@ -13,6 +13,8 @@
   let activeCategory = 'all';
   let activeQuickFilter = 'all';
   let searchQuery = '';
+  let activeSectionZone = 'all';
+  let activeModalZone = 'all';
   let deliveryMode = 'delivery';
   let appliedPromo = null;
   let userDistances = {}; // branchId -> km
@@ -34,6 +36,12 @@
   function formatMoney(n) {
     const val = Number(n) || 0;
     return (Number.isInteger(val) ? val : val.toFixed(1)) + ' ج.م';
+  }
+
+  const ASSET_VER = '2026.3';
+  function imgSrc(p) {
+    if (!p) return '';
+    return p.includes('?') ? p : (p + '?v=' + ASSET_VER);
   }
 
   function escapeHtml(s) {
@@ -77,7 +85,7 @@
     renderFeatured();
     renderCategoryRail();
     renderMenu();
-    renderBranchesGrid($('branchesGrid'), '');
+    renderSectionBranches();
     renderCart();
 
     if (shouldToast) {
@@ -198,11 +206,11 @@
       const entries = Object.entries(prices);
       const firstSize = entries[0] ? entries[0][0] : 'السعر';
       const minPrice = entries.length ? Math.min(...entries.map(e => Number(e[1]))) : 0;
-      const fbImg = escapeHtml(item.fallbackImage || cat.image);
+      const fbImg = escapeHtml(imgSrc(item.fallbackImage || cat.image));
       return `
         <article class="featured-card">
           <div class="featured-img-wrap" data-open-item="${escapeHtml(item.id)}" style="cursor:pointer">
-            <img src="${escapeHtml(item.image || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(item.name)}" loading="lazy">
+            <img src="${escapeHtml(imgSrc(item.image) || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
             <span class="featured-tag">⭐ الأكثر طلباً</span>
           </div>
           <div class="featured-body">
@@ -293,7 +301,7 @@
         const entries = Object.entries(prices);
         const available = Store.isItemAvailable(currentBranch.id, it.id);
         const defaultEntry = entries[0] || ['السعر', 0];
-        const fbImg = escapeHtml(it.fallbackImage || cat.image);
+        const fbImg = escapeHtml(imgSrc(it.fallbackImage || cat.image));
 
         const sizeChipsHtml = entries.map(([lbl, pr], idx) => `
           <button type="button" class="size-chip ${idx === 0 ? 'active' : ''}" data-select-size="${escapeHtml(lbl)}" data-price="${pr}">
@@ -305,7 +313,7 @@
         return `
           <article class="product-card ${available ? '' : 'unavailable'}" data-item-card="${escapeHtml(it.id)}">
             <div class="product-media" data-open-item="${escapeHtml(it.id)}">
-              <img src="${escapeHtml(it.image || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(it.name)}" loading="lazy">
+              <img src="${escapeHtml(imgSrc(it.image) || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(it.name)}" loading="lazy" decoding="async">
               <div class="prod-badges">
                 ${it.featured ? '<span class="prod-badge-star">⭐ مميز</span>' : '<span></span>'}
                 ${!available ? '<span class="prod-badge-soldout">غير متوفر مؤقتاً</span>' : '<span class="prod-badge-info">👁️ المكونات</span>'}
@@ -422,8 +430,8 @@
     $('pmTitle').textContent = item.name;
     const pmImg = $('pmImg');
     pmImg.referrerPolicy = 'no-referrer';
-    pmImg.onerror = () => { pmImg.onerror = null; pmImg.src = item.fallbackImage || cat.image; };
-    pmImg.src = item.image || item.fallbackImage || cat.image;
+    pmImg.onerror = () => { pmImg.onerror = null; pmImg.src = imgSrc(item.fallbackImage || cat.image); };
+    pmImg.src = imgSrc(item.image || item.fallbackImage || cat.image);
     pmImg.alt = item.name;
 
     $('pmCatBadge').textContent = `${cat.icon} ${cat.name}`;
@@ -728,15 +736,71 @@
   }
 
   // ===== Branches Grid (Main Section & Modal) =====
-  function renderBranchesGrid(targetEl, filterText) {
+  function getUniqueZones() {
+    const counts = new Map();
+    (config.branches || []).forEach(b => {
+      const z = (b.zone || 'أخرى').trim();
+      counts.set(z, (counts.get(z) || 0) + 1);
+    });
+    return Array.from(counts.entries());
+  }
+
+  function renderZonePills(containerEl, activeZone, onSelect) {
+    if (!containerEl) return;
+    const zones = getUniqueZones();
+    const total = (config.branches || []).length;
+    let html = `
+      <button type="button" class="zone-pill ${activeZone === 'all' ? 'active' : ''}" data-zone="all">
+        <span>🗺️ الكل</span>
+        <span class="zcnt">${total}</span>
+      </button>
+    `;
+    zones.forEach(([zName, cnt]) => {
+      html += `
+        <button type="button" class="zone-pill ${activeZone === zName ? 'active' : ''}" data-zone="${escapeHtml(zName)}">
+          <span>${escapeHtml(zName)}</span>
+          <span class="zcnt">${cnt}</span>
+        </button>
+      `;
+    });
+    containerEl.innerHTML = html;
+    containerEl.querySelectorAll('.zone-pill').forEach(btn => {
+      btn.onclick = () => onSelect(btn.dataset.zone);
+    });
+  }
+
+  function renderSectionBranches() {
+    renderZonePills($('branchesSectionZones'), activeSectionZone, (z) => {
+      activeSectionZone = z;
+      renderSectionBranches();
+    });
+    renderBranchesGrid($('branchesGrid'), '', activeSectionZone);
+  }
+
+  function renderModalBranches() {
+    renderZonePills($('branchModalZones'), activeModalZone, (z) => {
+      activeModalZone = z;
+      renderModalBranches();
+    });
+    renderBranchesGrid($('branchModalList'), ($('branchSearchInput') && $('branchSearchInput').value) || '', activeModalZone);
+  }
+
+  function renderBranchesGrid(targetEl, filterText, zoneFilter) {
     if (!targetEl) return;
     const q = (filterText || '').trim().toLowerCase();
+    const zf = zoneFilter || 'all';
     const list = config.branches.filter(b => {
+      if (zf !== 'all' && (b.zone || 'أخرى').trim() !== zf) return false;
       if (!q) return true;
       return b.name.toLowerCase().includes(q) ||
              (b.address || '').toLowerCase().includes(q) ||
              (b.zone || '').toLowerCase().includes(q);
     });
+
+    if (!list.length) {
+      targetEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><strong>لا توجد فروع مطابقة</strong><p>جرّب اختيار "الكل" أو البحث باسم منطقة أخرى.</p></div>`;
+      return;
+    }
 
     targetEl.innerHTML = list.map(b => {
       const st = Store.getBranchStatus(b);
@@ -844,13 +908,13 @@
   // ===== Event Wiring =====
   function wireEvents() {
     $('openBranchModalBtn').onclick = () => {
-      renderBranchesGrid($('branchModalList'), $('branchSearchInput').value);
+      renderModalBranches();
       openModal('branchModal');
     };
     $('heroChangeBranchBtn').onclick = $('openBranchModalBtn').onclick;
     $('mobileBranchBtn').onclick = $('openBranchModalBtn').onclick;
 
-    $('branchSearchInput').oninput = (e) => renderBranchesGrid($('branchModalList'), e.target.value);
+    $('branchSearchInput').oninput = () => renderModalBranches();
 
     $('nearestBranchBtn').onclick = findNearestBranch;
     $('nearestBranchBtn2').onclick = findNearestBranch;

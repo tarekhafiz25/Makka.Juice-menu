@@ -53,8 +53,15 @@
     const base = deepClone(global.MAKKA_CONFIG || { branches: [], promos: [] });
     const override = readJSON(KEYS.CONFIG_OVERRIDE, null);
     if (!override) return base;
+    let branches = base.branches;
+    if (Array.isArray(override.branches)) {
+      const deletedIds = new Set(override.deletedBranchIds || []);
+      const existingIds = new Set(override.branches.map(b => b.id));
+      const newlyAdded = (base.branches || []).filter(b => !existingIds.has(b.id) && !deletedIds.has(b.id));
+      branches = override.branches.concat(newlyAdded);
+    }
     return Object.assign({}, base, override, {
-      branches: Array.isArray(override.branches) ? override.branches : base.branches,
+      branches,
       promos: Array.isArray(override.promos) ? override.promos : base.promos
     });
   }
@@ -73,7 +80,7 @@
   let cachedBaseMenu = null;
   async function loadMenuData(force) {
     if (!cachedBaseMenu || force) {
-      const res = await fetch('data/menu-data.json?v=2026.2');
+      const res = await fetch('data/menu-data.json?v=2026.3');
       if (!res.ok) throw new Error('Failed to load menu-data.json');
       cachedBaseMenu = await res.json();
     }

@@ -503,9 +503,9 @@
 .featured-img-wrap {
   position: relative;
   height: 195px;
-  padding: 8px;
+  padding: 6px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f3efe6 100%);
+  background: #2E8B42 url('../assets/images/makka-card-bg.webp') center/cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -514,7 +514,8 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 10px;
+  filter: drop-shadow(0 6px 14px rgba(10, 42, 18, 0.22));
   transition: transform 0.4s var(--ease);
 }
 .featured-card:hover .featured-img-wrap img {
@@ -524,7 +525,7 @@
   position: absolute;
   top: 10px;
   right: 10px;
-  background: rgba(22, 84, 40, 0.9);
+  background: rgba(15, 58, 28, 0.88);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
@@ -569,16 +570,10 @@
   color: var(--ink-500);
 }
 
-/* Sticky Search + Categories Control Bar */
-.menu-controls {
-  position: sticky;
-  top: 64px;
-  z-index: 45;
-  background: rgba(250, 248, 243, 0.95);
-  backdrop-filter: blur(14px);
-  padding: 14px 0 10px;
-  margin-top: 10px;
-  border-bottom: 1px solid var(--border-soft);
+/* Non-Sticky Search & Quick Filters Bar */
+.menu-search-bar {
+  padding: 14px 0 6px;
+  margin-top: 8px;
 }
 .search-filter-row {
   display: flex;
@@ -592,12 +587,12 @@
 }
 .search-box input {
   width: 100%;
-  height: 46px;
-  padding: 0 44px 0 16px;
+  height: 44px;
+  padding: 0 42px 0 16px;
   border-radius: var(--r-pill);
   border: 1.5px solid var(--border-strong);
   background: #fff;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -613,23 +608,30 @@
   transform: translateY(-50%);
   color: var(--ink-400);
   pointer-events: none;
-  font-size: 17px;
+  font-size: 16px;
 }
 .quick-filters {
   display: flex;
   align-items: center;
   gap: 7px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+  padding-bottom: 2px;
 }
+.quick-filters::-webkit-scrollbar { display: none; }
 .qfilter-btn {
-  height: 38px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 13px;
   border-radius: var(--r-pill);
   border: 1.5px solid var(--border-soft);
   background: #fff;
   color: var(--ink-700);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.2s;
 }
 .qfilter-btn:hover {
@@ -642,27 +644,40 @@
   color: #fff;
 }
 
-/* Category Pills Rail */
+/* Slim Sticky Single-Row Category Pills Bar */
+.cat-sticky-bar {
+  position: sticky;
+  top: 64px;
+  z-index: 45;
+  background: rgba(250, 248, 243, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 8px 0;
+  margin: 4px -18px 0;
+  padding-inline: 18px;
+  border-bottom: 1px solid var(--border-soft);
+}
 .cat-rail {
   display: flex;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
-  padding: 12px 2px 4px;
+  padding: 2px 0;
   scrollbar-width: none;
 }
 .cat-rail::-webkit-scrollbar { display: none; }
 .cat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   white-space: nowrap;
-  padding: 8px 15px;
+  flex-shrink: 0;
+  padding: 7px 14px;
   border-radius: var(--r-pill);
   border: 1.5px solid var(--border-soft);
   background: #fff;
   color: var(--ink-700);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   transition: all 0.2s var(--ease);
 }
@@ -763,9 +778,9 @@
 .product-media {
   position: relative;
   height: 220px;
-  padding: 8px;
+  padding: 6px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f3efe6 100%);
+  background: #2E8B42 url('../assets/images/makka-card-bg.webp') center/cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -775,7 +790,8 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 10px;
+  filter: drop-shadow(0 6px 14px rgba(10, 42, 18, 0.22));
   transition: transform 0.4s var(--ease);
 }
 .product-card:hover .product-media img {
@@ -935,6 +951,50 @@
 }
 
 /* Branches Directory Section */
+.zone-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
+  scrollbar-width: none;
+}
+.zone-filter-pills::-webkit-scrollbar { display: none; }
+.zone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--border-strong);
+  background: #fff;
+  color: var(--ink-700);
+  font-size: 13px;
+  font-weight: 800;
+  transition: all 0.18s var(--ease);
+}
+.zone-pill:hover {
+  border-color: var(--brand-green-600);
+  color: var(--brand-green-800);
+}
+.zone-pill.active {
+  background: var(--brand-green-700);
+  border-color: var(--brand-green-700);
+  color: #fff;
+  box-shadow: var(--shadow-green);
+}
+.zone-pill .zcnt {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: rgba(24, 35, 27, 0.08);
+}
+.zone-pill.active .zcnt {
+  background: rgba(255, 255, 255, 0.22);
+}
+
 .branches-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -1150,6 +1210,9 @@
   flex-direction: column;
   gap: 16px;
 }
+.modal-body > * {
+  flex-shrink: 0;
+}
 .modal-footer {
   padding: 14px 20px;
   border-top: 1px solid var(--border-soft);
@@ -1167,8 +1230,8 @@
   height: 285px;
   padding: 10px;
   border-radius: var(--r-md);
-  border: 1px solid var(--border-soft);
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f3efe6 100%);
+  border: 1px solid rgba(40, 130, 62, 0.25);
+  background: #2E8B42 url('../assets/images/makka-card-bg.webp') center/cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1178,7 +1241,8 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 10px;
+  filter: drop-shadow(0 8px 18px rgba(10, 42, 18, 0.28));
 }
 .pm-ingredients-card {
   background: var(--brand-green-50);
@@ -1547,24 +1611,88 @@
   }
   .hero-media {
     order: -1;
-    height: 220px;
-    min-height: 220px;
+    height: 195px;
+    min-height: 195px;
   }
   .hero-media::after {
     background: linear-gradient(to top, var(--brand-green-900) 0%, transparent 45%);
   }
   .hero-content {
-    padding: 20px 18px 24px;
+    padding: 18px 16px 20px;
+    gap: 12px;
   }
 }
 
 @media (max-width: 680px) {
-  .utility-bar { font-size: 12px; }
-  .nav-brand-text span, .icon-btn .hide-sm { display: none; }
-  .branch-switcher-btn { max-width: 175px; padding: 6px 10px; font-size: 12.5px; }
+  .app-shell { padding-bottom: 78px; }
+  .container { padding: 0 14px; }
+
+  /* Slim 1-line utility bar on mobile (keeps hotline + owner link reachable without crowding) */
+  .utility-bar { font-size: 11.5px; }
+  .utility-inner { padding: 5px 14px; justify-content: center; }
+  .utility-left { display: none; }
+  .utility-right { width: 100%; justify-content: space-between; }
+
+  /* Crisp uncluttered top navbar: Circular Logo + Branch Pill + Cart */
+  .top-nav-inner { padding: 7px 14px; gap: 8px; }
+  .nav-logo { width: 38px; height: 38px; }
+  .nav-brand-text { display: none; }
+  .qr-nav-btn { display: none; }
+  .icon-btn { height: 38px; padding: 0 11px; }
+  .icon-btn .hide-sm { display: none; }
+  .branch-switcher-btn {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    height: 38px;
+    padding: 5px 12px;
+    font-size: 13px;
+    justify-content: space-between;
+  }
   .branch-tier-tag { display: none; }
-  .menu-controls { top: 61px; }
-  .products-grid { grid-template-columns: 1fr; }
+
+  /* Compact Hero on mobile */
+  .hero-section { padding: 12px 0 8px; }
+  .hero-logo-ring { width: 58px; height: 58px; }
+  .hero-subtitle { font-size: 13.5px; line-height: 1.55; }
+  .hero-branch-panel { padding: 11px 13px; gap: 8px; }
+  .hero-actions { gap: 7px; }
+  .btn-wa, .btn-primary, .btn-glass { padding: 9px 14px; font-size: 13px; }
+
+  /* Slim single-row sticky categories ONLY (~45px) */
+  .menu-search-bar { padding: 10px 0 4px; }
+  .search-box input { height: 42px; font-size: 13.5px; }
+  .cat-sticky-bar {
+    top: 53px;
+    padding: 7px 14px;
+    margin: 4px -14px 0;
+  }
+  .cat-pill { padding: 6px 12px; font-size: 12.5px; }
+
+  /* Airy, crisp mobile product cards */
+  .menu-meta-bar { font-size: 12px; padding: 10px 0 4px; }
+  .cat-section { margin-top: 16px; }
+  .cat-section-title h3 { font-size: 18px; }
+  .products-grid { grid-template-columns: 1fr; gap: 13px; }
+  .product-media { height: 196px; padding: 6px; }
+  .product-body { padding: 11px 13px 13px; gap: 8px; }
+  .product-name { font-size: 15.5px; }
+  .product-sizes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .product-sizes::-webkit-scrollbar { display: none; }
+  .size-chip { flex-shrink: 0; white-space: nowrap; gap: 4px; padding: 4px 8px; font-size: 11.5px; }
+  .active-price-display { font-size: 16.5px; }
+  .btn-customize, .btn-add-quick { height: 34px; font-size: 12.5px; }
+
+  /* Compact bottom nav & floating cart */
   .mobile-bottom-nav { display: flex; }
-  .floating-cart-bar { bottom: 68px; }
+  .mobile-bottom-nav a, .mobile-bottom-nav button { padding: 6px 4px 7px; font-size: 11px; }
+  .mobile-bottom-nav span.ic { font-size: 17px; }
+  .floating-cart-bar { bottom: 60px; padding: 8px 12px 8px 14px; }
+  .customizer-hero { height: 230px; }
 }

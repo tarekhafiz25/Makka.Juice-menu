@@ -312,6 +312,7 @@
         const b = config.branches.find(x => x.id === btn.dataset.delB);
         if (!b || !confirm(`هل تريد حذف فرع "${b.name}"؟`)) return;
         config.branches = config.branches.filter(x => x.id !== b.id);
+        config.deletedBranchIds = Array.from(new Set([...(config.deletedBranchIds || []), b.id]));
         Store.saveConfig(config);
         refreshAll();
         Store.toast(`تم حذف فرع ${b.name}`, 'success');
