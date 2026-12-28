@@ -12,13 +12,18 @@
   let activeTab = 'overview';
   let globalBranchId = 'all';
   let globalRange = 'all';
+  let roleSession = Store.getRoleSession(); // { role: 'owner'|'branch', branchId }
+  let kdsSoundEnabled = true;
 
   const TAB_TITLES = {
     overview: ['📊 نظرة عامة والتحليلات التنفيذية', 'متابعة فورية لمبيعات كل فرع، الطلبات، الأسعار، وأرقام الواتساب — الخط الساخن 17370'],
-    branches: ['📍 إدارة الفروع والواتساب وقوائم الأسعار', 'تحكم كامل في كل فرع على حدة: رقم الواتساب، قائمة الأسعار، التوصيل، والساعات'],
+    kds:      ['🔔 شاشة الكاشير والمطبخ المباشرة (Live KDS)', 'استقبال الطلبات لحظياً مع تنبيه صوتي، تحديث مراحل التحضير، وطباعة الفواتير الحرارية 80mm'],
+    branches: ['📍 إدارة الفروع والواتساب وقوائم الأسعار', 'تحكم كامل في كل فرع على حدة: رقم الواتساب، قائمة الأسعار، التوصيل، ورمز PIN الكاشير'],
     menu:     ['🧃 إدارة المنيو وأسعار الفروع', 'عدّل سعر أي صنف لأي فرع معين أو أوقف توفره لحظياً مع مزامنة فورية لمنيو العملاء'],
-    orders:   ['🧾 سجل الطلبات المباشر', 'متابعة الطلبات الواردة من المنيو الإلكتروني وتحديث حالتها وتصديرها لـ Excel'],
+    orders:   ['🧾 سجل الطلبات والفواتير المباشر', 'متابعة الطلبات الواردة من المنيو الإلكتروني وطباعة الفواتير الحرارية وتصدير Excel'],
+    loyalty:  ['🏆 نظام الولاء والعملاء والدفع الإلكتروني', 'إدارة الكاش باك، محفظة النقاط، تذكير العملاء الغائبين، وإعدادات إنستا باي وPaymob'],
     promos:   ['🎁 العروض وأكواد الخصم', 'إدارة أكواد الخصم والعروض الترويجية لكل الفروع أو لفرع محدد'],
+    cloud:    ['☁️ الربط السحابي اللحظي — Supabase', 'ربط قاعدة بيانات Supabase PostgreSQL & Realtime للمزامنة الفورية بين المالك والفروع والعملاء'],
     publish:  ['🚀 التصدير والنشر وأكواد QR', 'تصدير ملفات الإعدادات والمنيو لـ GitHub Pages وطباعة أكواد QR لجميع الفروع']
   };
 
@@ -43,9 +48,10 @@
     const now = Date.now();
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
+    const effectiveBranch = roleSession.role === 'branch' && roleSession.branchId ? roleSession.branchId : globalBranchId;
 
     return all.filter(o => {
-      if (globalBranchId !== 'all' && o.branchId !== globalBranchId) return false;
+      if (effectiveBranch !== 'all' && o.branchId !== effectiveBranch) return false;
       const ts = new Date(o.at).getTime();
       if (globalRange === 'today' && ts < startOfToday.getTime()) return false;
       if (globalRange === '7d' && ts < now - 7 * 86400000) return false;
@@ -58,28 +64,37 @@
     const bOpts = `<option value="all">كل الفروع (${config.branches.length})</option>` +
       config.branches.map(b => `<option value="${esc(b.id)}">فرع ${esc(b.name)}</option>`).join('');
     $('globalBranchFilter').innerHTML = bOpts;
-    $('globalBranchFilter').value = globalBranchId;
+    $('globalBranchFilter').value = roleSession.role === 'branch' && roleSession.branchId ? roleSession.branchId : globalBranchId;
+    $('globalBranchFilter').disabled = roleSession.role === 'branch';
 
-    // Menu branch editor selector
     const prevEditB = $('menuEditBranchSelect').value;
     $('menuEditBranchSelect').innerHTML = config.branches.map(b =>
       `<option value="${esc(b.id)}">فرع ${esc(b.name)} (${esc(getTierName(b.priceTier))})</option>`
     ).join('');
-    if (prevEditB && config.branches.some(b => b.id === prevEditB)) {
-      $('menuEditBranchSelect').value = prevEditB;
+    if (roleSession.role === 'branch' && roleSession.branchId) {
+      $('menuEditBranchSelect').value = roleSession.branchId;
+      $('menuEditBranchSelect').disabled = true;
+    } else {
+      $('menuEditBranchSelect').disabled = false;
+      if (prevEditB && config.branches.some(b => b.id === prevEditB)) {
+        $('menuEditBranchSelect').value = prevEditB;
+      }
     }
 
-    // Promo branch selector
+    if ($('roleBranchSelect')) {
+      $('roleBranchSelect').innerHTML = config.branches.map(b =>
+        `<option value="${esc(b.id)}">فرع ${esc(b.name)} (${esc(b.zone || '')})</option>`
+      ).join('');
+    }
+
     $('prBranch').innerHTML = bOpts;
 
-    // Price tier selector in Branch modal
     if (menuData && menuData.priceTiers) {
       $('bePriceTier').innerHTML = menuData.priceTiers.map(t =>
         `<option value="${esc(t.id)}">${esc(t.name)}</option>`
       ).join('');
     }
 
-    // Category selectors
     if (menuData) {
       const prevCat = $('menuEditCatSelect').value;
       $('menuEditCatSelect').innerHTML = `<option value="all">كل الأقسام (${menuData.categories.length})</option>` +
@@ -91,9 +106,12 @@
       ).join('');
     }
 
-    // Update sidebar counts
+    const scopedOrders = getFilteredOrders();
+    const activeKds = scopedOrders.filter(o => ['new', 'confirmed', 'preparing', 'out_for_delivery'].includes(o.status)).length;
     $('navBranchCount').textContent = config.branches.length;
-    $('navOrderCount').textContent = Store.getOrders().length;
+    $('navOrderCount').textContent = scopedOrders.length;
+    if ($('navKdsCount')) $('navKdsCount').textContent = activeKds;
+    if ($('navCustomersCount')) $('navCustomersCount').textContent = Store.getCustomersList().length;
     if (menuData) {
       const totalItems = menuData.categories.reduce((s, c) => s + c.items.length, 0);
       $('navMenuCount').textContent = totalItems;
@@ -314,6 +332,7 @@
         config.branches = config.branches.filter(x => x.id !== b.id);
         config.deletedBranchIds = Array.from(new Set([...(config.deletedBranchIds || []), b.id]));
         Store.saveConfig(config);
+        Store.deleteBranchCloud(b.id);
         refreshAll();
         Store.toast(`تم حذف فرع ${b.name}`, 'success');
       };
@@ -333,6 +352,9 @@
     $('beMinOrder').value = b && typeof b.minOrder === 'number' ? b.minOrder : 50;
     $('beOpen').value = b && b.open ? b.open : '09:00';
     $('beClose').value = b && b.close ? b.close : '02:00';
+    if ($('bePin')) $('bePin').value = b && b.branchPin ? b.branchPin : '1234';
+    if ($('beInstapay')) $('beInstapay').value = b && b.instapayHandle ? b.instapayHandle : '';
+    if ($('beWallet')) $('beWallet').value = b && b.walletNumber ? b.walletNumber : '';
     $('beIs24h').checked = b ? !!b.is24h : false;
     $('beActive').checked = b ? b.active !== false : true;
     $('beLat').value = b && typeof b.lat === 'number' ? b.lat : '';
@@ -370,6 +392,9 @@
       minOrder: Number($('beMinOrder').value) || 0,
       open: $('beOpen').value || '09:00',
       close: $('beClose').value || '02:00',
+      branchPin: ($('bePin') && $('bePin').value.trim()) || '1234',
+      instapayHandle: ($('beInstapay') && $('beInstapay').value.trim()) || '',
+      walletNumber: ($('beWallet') && $('beWallet').value.trim()) || '',
       is24h: $('beIs24h').checked,
       active: $('beActive').checked,
       offers: offerText ? [{ title: offerText, text: '' }] : []
@@ -563,6 +588,7 @@
       return true;
     });
 
+    const payLabel = { cash: '💵 كاش', instapay: '⚡ إنستا باي', wallet: '📱 محفظة', card: '💳 كارت' };
     $('ordersTableBody').innerHTML = list.length
       ? list.map(o => {
           const itemsSummary = (o.items || []).map(it => `${it.name} ×${it.qty}`).join('، ');
@@ -572,19 +598,21 @@
               <td style="white-space:nowrap;font-size:12px">${new Date(o.at).toLocaleString('ar-EG')}</td>
               <td><b>${esc(o.branchName)}</b></td>
               <td>${esc(o.customerName)}<br><small dir="ltr" style="color:var(--ink-500)">${esc(o.customerPhone || '')}</small></td>
-              <td>${o.mode === 'delivery' ? '🚚 توصيل' : '🏪 استلام'}</td>
+              <td>${o.mode === 'delivery' ? '🚚 توصيل' : '🏪 استلام'}<br><small style="color:var(--brand-green-800);font-weight:800">${payLabel[o.paymentMethod] || '💵 كاش'}</small></td>
               <td style="max-width:220px;font-size:12.5px">${esc(itemsSummary)}</td>
               <td><b style="color:var(--brand-green-800)">${fmtMoney(o.total)}</b></td>
               <td>
                 <select class="status-select ${esc(o.status)}" data-order-status="${esc(o.id)}">
                   <option value="new" ${o.status === 'new' ? 'selected' : ''}>جديد</option>
                   <option value="preparing" ${o.status === 'preparing' ? 'selected' : ''}>قيد التحضير</option>
+                  <option value="out_for_delivery" ${o.status === 'out_for_delivery' ? 'selected' : ''}>خرج للتوصيل</option>
                   <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>مكتمل</option>
                   <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>ملغي</option>
                 </select>
               </td>
               <td style="white-space:nowrap">
-                <button type="button" class="btn btn-ghost btn-sm" data-view-order="${esc(o.id)}">👁️ الفاتورة</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-print-order="${esc(o.id)}" title="طباعة فاتورة حرارية 80mm">🖨️</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-view-order="${esc(o.id)}">👁️</button>
                 <button type="button" class="btn btn-danger btn-sm" data-del-order="${esc(o.id)}">🗑️</button>
               </td>
             </tr>
@@ -597,7 +625,15 @@
         Store.updateOrderStatus(sel.dataset.orderStatus, sel.value);
         sel.className = 'status-select ' + sel.value;
         renderOverview();
+        renderKdsBoard();
+        populateSelects();
         Store.toast('تم تحديث حالة الطلب', 'success');
+      };
+    });
+    $('ordersTableBody').querySelectorAll('[data-print-order]').forEach(btn => {
+      btn.onclick = () => {
+        const ord = Store.getOrders().find(x => x.id === btn.dataset.printOrder);
+        if (ord) Store.printThermalReceipt(ord);
       };
     });
     $('ordersTableBody').querySelectorAll('[data-view-order]').forEach(btn => {
@@ -615,6 +651,7 @@
   function openOrderDetail(orderId) {
     const o = Store.getOrders().find(x => x.id === orderId);
     if (!o) return;
+    const payLabel = { cash: '💵 كاش عند الاستلام', instapay: '⚡ إنستا باي', wallet: '📱 محفظة إلكترونية', card: '💳 بطاقة بنكية' };
     $('odTitle').textContent = `🧾 فاتورة الطلب ${o.id}`;
     $('odBody').innerHTML = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13.5px;background:var(--bg-canvas);padding:12px;border-radius:12px">
@@ -622,6 +659,8 @@
         <div><b>الوقت:</b> ${new Date(o.at).toLocaleString('ar-EG')}</div>
         <div><b>العميل:</b> ${esc(o.customerName)}</div>
         <div><b>الموبايل:</b> <span dir="ltr">${esc(o.customerPhone || '—')}</span></div>
+        <div><b>طريقة الدفع:</b> ${payLabel[o.paymentMethod] || '💵 كاش'}</div>
+        <div><b>مرجع الدفع:</b> <span dir="ltr">${esc(o.paymentRef || '—')}</span></div>
         <div style="grid-column:1/-1"><b>الاستلام:</b> ${o.mode === 'delivery' ? '🚚 توصيل — ' + esc(o.customerAddress || '') : '🏪 استلام من الفرع'}</div>
       </div>
       <table class="data-table">
@@ -641,6 +680,7 @@
         <div style="display:flex;justify-content:space-between"><span>المجموع الفرعي</span><b>${fmtMoney(o.subtotal)}</b></div>
         <div style="display:flex;justify-content:space-between"><span>رسوم التوصيل</span><b>${fmtMoney(o.deliveryFee)}</b></div>
         ${o.discount ? `<div style="display:flex;justify-content:space-between;color:var(--mango-600)"><span>الخصم (${esc(o.promoCode)})</span><b>− ${fmtMoney(o.discount)}</b></div>` : ''}
+        ${o.loyaltyRedeemed ? `<div style="display:flex;justify-content:space-between;color:var(--brand-green-700)"><span>🏆 كاش باك نقاط الولاء</span><b>− ${fmtMoney(o.loyaltyRedeemed)}</b></div>` : ''}
         <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900;color:var(--brand-green-900);border-top:1px dashed var(--brand-green-500);padding-top:6px">
           <span>الإجمالي</span><span>${fmtMoney(o.total)}</span>
         </div>
@@ -650,9 +690,11 @@
       ? Store.buildWaUrl(o.customerPhone, `مرحباً ${o.customerName}، بخصوص طلبك رقم ${o.id} من عصير مكة (فرع ${o.branchName}) 🧃`)
       : '';
     $('odFooter').innerHTML = `
-      ${waHref ? `<a class="btn btn-green" href="${esc(waHref)}" target="_blank" rel="noopener">💬 مراسلة العميل واتساب</a>` : ''}
+      <button type="button" class="btn btn-mango" id="odPrintThermalBtn">🖨️ طباعة حرارية 80mm</button>
+      ${waHref ? `<a class="btn btn-green" href="${esc(waHref)}" target="_blank" rel="noopener">💬 واتساب العميل</a>` : ''}
       <button type="button" class="btn btn-ghost" data-close-modal="orderDetailModal">إغلاق</button>
     `;
+    $('odPrintThermalBtn').onclick = () => Store.printThermalReceipt(o);
     $('odFooter').querySelector('[data-close-modal]').onclick = () => closeModal('orderDetailModal');
     openModal('orderDetailModal');
   }
@@ -749,6 +791,191 @@
     }).join('');
   }
 
+  // ===== TAB KDS: LIVE CASHIER & KITCHEN ORDER SCREEN =====
+  function renderKdsBoard() {
+    const board = $('kdsBoard');
+    if (!board) return;
+    const orders = getFilteredOrders();
+    const cols = [
+      { key: 'new', title: '🆕 طلبات جديدة', next: 'preparing', nextLabel: '🍹 بدء التحضير' },
+      { key: 'preparing', title: '🍹 قيد التحضير', next: 'out_for_delivery', nextLabel: '🛵 خرج للتوصيل' },
+      { key: 'out_for_delivery', title: '🛵 في الطريق', next: 'completed', nextLabel: '✅ تم التسليم' },
+      { key: 'completed', title: '✅ مكتملة اليوم', next: null, nextLabel: '' }
+    ];
+    const payLabel = { cash: '💵 كاش', instapay: '⚡ إنستا باي', wallet: '📱 محفظة', card: '💳 كارت' };
+
+    board.innerHTML = cols.map(col => {
+      const list = orders.filter(o => (col.key === 'new' ? (o.status === 'new' || o.status === 'confirmed') : o.status === col.key)).slice(0, 15);
+      const cards = list.length ? list.map(o => {
+        const itemsHtml = (o.items || []).map(it =>
+          `<div>• <b>${esc(it.name)}</b> ${it.size ? `(${esc(it.size)})` : ''} <b>×${it.qty}</b>${it.notes ? ` — <i>${esc(it.notes)}</i>` : ''}</div>`
+        ).join('');
+        return `
+          <div class="kds-card">
+            <div class="kds-card-top">
+              <strong dir="ltr">${esc(o.id)}</strong>
+              <span style="font-size:11.5px;color:var(--ink-500)">${new Date(o.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            <div style="font-size:12px;font-weight:800;color:var(--brand-green-800)">
+              📍 ${esc(o.branchName)} · ${o.mode === 'delivery' ? '🚚 توصيل' : '🏪 استلام'} · ${payLabel[o.paymentMethod] || '💵 كاش'}
+            </div>
+            <div style="font-size:12px;color:var(--ink-700)">👤 ${esc(o.customerName)} ${o.customerPhone ? `<span dir="ltr">(${esc(o.customerPhone)})</span>` : ''}</div>
+            <div class="kds-items">${itemsHtml}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13.5px;color:var(--brand-green-900)">
+              <span>الإجمالي</span><span>${fmtMoney(o.total)}</span>
+            </div>
+            <div class="kds-actions">
+              ${col.next ? `<button type="button" class="btn btn-green btn-sm" style="flex:1" data-kds-next="${esc(o.id)}" data-status="${col.next}">${col.nextLabel}</button>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-kds-print="${esc(o.id)}" title="طباعة حرارية 80mm">🖨️ 80mm</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div style="text-align:center;color:var(--ink-400);font-size:12.5px;padding:24px 8px">لا توجد طلبات في هذه المرحلة</div>`;
+
+      return `
+        <div class="kds-col ${col.key}">
+          <div class="kds-col-head">
+            <span>${col.title}</span>
+            <span class="badge" style="background:var(--ink-900);color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px">${list.length}</span>
+          </div>
+          ${cards}
+        </div>
+      `;
+    }).join('');
+
+    board.querySelectorAll('[data-kds-next]').forEach(btn => {
+      btn.onclick = () => {
+        Store.updateOrderStatus(btn.dataset.kdsNext, btn.dataset.status);
+        refreshAll();
+        Store.toast('تم نقل الطلب للمرحلة التالية وتحديث العميل لحظياً!', 'success');
+      };
+    });
+    board.querySelectorAll('[data-kds-print]').forEach(btn => {
+      btn.onclick = () => {
+        const ord = Store.getOrders().find(x => x.id === btn.dataset.kdsPrint);
+        if (ord) Store.printThermalReceipt(ord);
+      };
+    });
+  }
+
+  // ===== TAB LOYALTY & PAYMENTS CRM =====
+  function renderLoyaltyCrm() {
+    if (!$('crmTableBody')) return;
+    const lCfg = config.loyalty || {};
+    const pCfg = config.payments || {};
+    if ($('cfgLoyaltyEnabled')) $('cfgLoyaltyEnabled').checked = lCfg.enabled !== false;
+    if ($('cfgLoyaltyPct')) $('cfgLoyaltyPct').value = lCfg.cashbackPercent || 5;
+    if ($('cfgLoyaltyMin')) $('cfgLoyaltyMin').value = lCfg.minRedeemEgp || 5;
+    if ($('cfgInstapay')) $('cfgInstapay').value = pCfg.instapayHandle || '';
+    if ($('cfgWallet')) $('cfgWallet').value = pCfg.walletNumber || '';
+    if ($('cfgPaymobUrl')) $('cfgPaymobUrl').value = pCfg.paymobUrl || '';
+
+    // Inactive customers (14+ days)
+    const inactive = Store.getInactiveCustomers(14);
+    const inBox = $('inactiveCustomersList');
+    if (inBox) {
+      inBox.innerHTML = inactive.length ? inactive.map(c => {
+        const days = Math.floor((Date.now() - new Date(c.lastOrderAt).getTime()) / 86400000);
+        const egp = Store.pointsToEgp(c.points);
+        const msg = `أهلاً ${c.name} 🌿 وحشتنا في عصير مكة!\nعندك رصيد ${c.points} نقطة (${egp} ج.م كاش باك) في محفظتك + خصم إضافي 10% بكود MAKKA10 على طلبك القادم 🥭✨\nاطلب الآن: ${window.location.origin + window.location.pathname.replace(/[^/]*$/, '')}`;
+        return `
+          <div class="inactive-row">
+            <div>
+              <strong>${esc(c.name)}</strong> (<span dir="ltr">${esc(c.phone)}</span>)
+              — غائب منذ <b>${days} يوم</b> · رصيده: <b>${c.points} نقطة (${egp} ج.م)</b>
+            </div>
+            <a class="btn btn-green btn-sm" href="${esc(Store.buildWaUrl(c.phone, msg))}" target="_blank" rel="noopener">💬 أرسل تذكير عودة واتساب</a>
+          </div>
+        `;
+      }).join('') : '<div style="font-size:13px;color:var(--ink-500)">ممتاز! لا يوجد عملاء غائبون أكثر من 14 يوماً حالياً (اضغط "✨ تحميل بيانات تجريبية" لتجربة التذكير).</div>';
+    }
+
+    // CRM Table
+    const q = ($('crmSearchInput') && $('crmSearchInput').value || '').trim().toLowerCase();
+    const list = Store.getCustomersList().filter(c => {
+      if (!q) return true;
+      return (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q);
+    });
+
+    $('crmTableBody').innerHTML = list.length ? list.map(c => {
+      const tier = Store.getLoyaltyTier(c.totalSpent);
+      const egp = Store.pointsToEgp(c.points);
+      const waMsg = `أهلاً ${c.name} 🧃 رصيدك الحالي في محفظة ولاء عصير مكة هو ${c.points} نقطة (${egp} ج.م كاش باك)!`;
+      return `
+        <tr>
+          <td><b>${esc(c.name)}</b></td>
+          <td dir="ltr">${esc(c.phone)}</td>
+          <td><span style="background:${tier.bg};color:${tier.color};padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900">${tier.name}</span></td>
+          <td><b>${c.points}</b></td>
+          <td><b style="color:var(--brand-green-800)">${fmtMoney(egp)}</b></td>
+          <td>${c.totalOrders}</td>
+          <td>${fmtMoney(c.totalSpent)}</td>
+          <td style="font-size:12px">${new Date(c.lastOrderAt).toLocaleDateString('ar-EG')}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="btn btn-mango btn-sm" data-gift-pts="${esc(c.phone)}">+50 🎁</button>
+            <a class="btn btn-green btn-sm" href="${esc(Store.buildWaUrl(c.phone, waMsg))}" target="_blank" rel="noopener">💬</a>
+          </td>
+        </tr>
+      `;
+    }).join('') : '<tr><td colspan="9" style="text-align:center;padding:26px;color:var(--ink-500)">لا يوجد عملاء مسجلون بعد — يُضاف العميل تلقائياً فور إرسال طلب برقم موبايله أو عند تحميل البيانات التجريبية.</td></tr>';
+
+    $('crmTableBody').querySelectorAll('[data-gift-pts]').forEach(btn => {
+      btn.onclick = () => {
+        Store.adjustCustomerPoints(btn.dataset.giftPts, 50);
+        renderLoyaltyCrm();
+        populateSelects();
+        Store.toast('تمت إضافة +50 نقطة هدية لمحفظة العميل 🎁', 'success');
+      };
+    });
+  }
+
+  // ===== TAB CLOUD: SUPABASE SETUP & STATUS =====
+  function updateCloudStatusUI() {
+    const sb = window.MakkaSupabase;
+    if (!sb) return;
+    const st = sb.getStatus();
+    const creds = sb.getSavedCreds();
+    if ($('sbUrlInput') && !$('sbUrlInput').value) $('sbUrlInput').value = creds.url || '';
+    if ($('sbKeyInput') && !$('sbKeyInput').value) $('sbKeyInput').value = creds.anonKey || '';
+
+    const badge = $('dashCloudBadge');
+    const panelBadge = $('cloudPanelStatusBadge');
+    const msgEl = $('sbStatusMessage');
+
+    if (st.status === 'connected') {
+      if (badge) { badge.className = 'cloud-pill connected'; badge.textContent = '☁️ متصل بـ Supabase Realtime'; }
+      if (panelBadge) { panelBadge.className = 'status-pill open'; panelBadge.textContent = 'متصل سحابياً ⚡'; }
+      if (msgEl) { msgEl.style.color = 'var(--brand-green-800)'; msgEl.textContent = '✅ متصل بنجاح بقاعدة بيانات Supabase — كل الطلبات والأسعار والولاء تتزامن لحظياً!'; }
+    } else if (st.status === 'error') {
+      if (badge) { badge.className = 'cloud-pill offline'; badge.textContent = '⚠️ خطأ اتصال Supabase'; }
+      if (panelBadge) { panelBadge.className = 'status-pill closed'; panelBadge.textContent = 'خطأ في الاتصال'; }
+      if (msgEl) { msgEl.style.color = 'var(--danger)'; msgEl.textContent = '❌ ' + (st.error || 'تحقق من Project URL ومفتاح Anon وتشغيل schema.sql'); }
+    } else {
+      if (badge) { badge.className = 'cloud-pill offline'; badge.textContent = '💾 وضع محلي — اربط Supabase'; }
+      if (panelBadge) { panelBadge.className = 'status-pill paused'; panelBadge.textContent = 'وضع محلي'; }
+      if (msgEl) { msgEl.style.color = 'var(--ink-500)'; msgEl.textContent = 'أدخل Project URL و Anon Key من Supabase لتفعيل المزامنة السحابية اللحظية.'; }
+    }
+  }
+
+  // ===== MULTI-ROLE UI ENFORCEMENT =====
+  function applyRoleUI() {
+    roleSession = Store.getRoleSession();
+    const isBranch = roleSession.role === 'branch' && roleSession.branchId;
+    const b = isBranch ? config.branches.find(x => x.id === roleSession.branchId) : null;
+
+    if ($('sidebarRoleTitle')) $('sidebarRoleTitle').textContent = isBranch ? 'شاشة كاشير ومدير فرع' : 'لوحة المالك العام';
+    if ($('sidebarRoleSub')) $('sidebarRoleSub').textContent = isBranch && b ? `فرع ${b.name}` : `Makka Juice — ${config.branches.length} فرعاً`;
+
+    $('dashNav').querySelectorAll('[data-owner-only="1"]').forEach(btn => {
+      btn.style.display = isBranch ? 'none' : 'flex';
+    });
+
+    if (isBranch) {
+      globalBranchId = roleSession.branchId;
+      if (!['kds', 'orders', 'menu'].includes(activeTab)) switchTab('kds');
+    }
+  }
+
   // ===== Navigation & Modals =====
   function switchTab(tab) {
     activeTab = tab;
@@ -758,6 +985,9 @@
     $('pageTitle').textContent = title;
     $('pageSubtitle').textContent = sub;
     if (tab === 'publish') renderQrSheet();
+    if (tab === 'kds') renderKdsBoard();
+    if (tab === 'loyalty') renderLoyaltyCrm();
+    if (tab === 'cloud') updateCloudStatusUI();
   }
 
   function openModal(id) { $(id).classList.add('open'); }
@@ -765,12 +995,16 @@
 
   function refreshAll() {
     config = Store.getConfig();
+    applyRoleUI();
     populateSelects();
     renderOverview();
+    renderKdsBoard();
     renderBranchesManager();
     renderMenuManager();
     renderOrdersTable();
+    renderLoyaltyCrm();
     renderPromosTable();
+    updateCloudStatusUI();
     if (activeTab === 'publish') renderQrSheet();
   }
 
@@ -779,21 +1013,178 @@
       btn.onclick = () => switchTab(btn.dataset.tab);
     });
 
+    if ($('dashCloudBadge')) $('dashCloudBadge').onclick = () => switchTab('cloud');
+
+    // Role Switcher
+    if ($('openRoleModalBtn')) {
+      $('openRoleModalBtn').onclick = () => {
+        $('roleTypeSelect').value = roleSession.role || 'owner';
+        $('roleBranchWrap').style.display = roleSession.role === 'branch' ? 'flex' : 'none';
+        if (roleSession.branchId) $('roleBranchSelect').value = roleSession.branchId;
+        $('rolePinInput').value = '';
+        openModal('roleSwitchModal');
+      };
+    }
+    if ($('roleTypeSelect')) {
+      $('roleTypeSelect').onchange = () => {
+        $('roleBranchWrap').style.display = $('roleTypeSelect').value === 'branch' ? 'flex' : 'none';
+      };
+    }
+    if ($('applyRoleBtn')) {
+      $('applyRoleBtn').onclick = () => {
+        const nextRole = $('roleTypeSelect').value;
+        const pin = ($('rolePinInput').value || '').trim();
+        if (nextRole === 'owner') {
+          const expected = String(config.ownerPin || '17370');
+          if (pin !== expected) {
+            Store.toast(`الرمز السري غير صحيح (الافتراضي للمالك: ${expected})`, 'error');
+            return;
+          }
+          Store.setRoleSession({ role: 'owner', branchId: null });
+          globalBranchId = 'all';
+          closeModal('roleSwitchModal');
+          refreshAll();
+          switchTab('overview');
+          Store.toast('تم الدخول بصلاحية المالك العام 👑', 'success');
+        } else {
+          const bid = $('roleBranchSelect').value;
+          const b = config.branches.find(x => x.id === bid);
+          const expected = String((b && b.branchPin) || '1234');
+          if (pin !== expected) {
+            Store.toast(`الرمز السري لفرع ${b ? b.name : ''} غير صحيح (الافتراضي: ${expected})`, 'error');
+            return;
+          }
+          Store.setRoleSession({ role: 'branch', branchId: bid });
+          closeModal('roleSwitchModal');
+          refreshAll();
+          switchTab('kds');
+          Store.toast(`تم الدخول كمدير/كاشير فرع ${b ? b.name : ''} 🏪`, 'success');
+        }
+      };
+    }
+
+    // KDS Sound & Refresh
+    if ($('kdsSoundToggleBtn')) {
+      $('kdsSoundToggleBtn').onclick = () => {
+        kdsSoundEnabled = !kdsSoundEnabled;
+        $('kdsSoundToggleBtn').textContent = kdsSoundEnabled ? '🔊 الصوت مفعّل' : '🔇 الصوت مكتوم';
+        $('kdsSoundToggleBtn').className = 'btn btn-sm ' + (kdsSoundEnabled ? 'btn-green' : 'btn-ghost');
+      };
+    }
+    if ($('kdsTestSoundBtn')) {
+      $('kdsTestSoundBtn').onclick = () => {
+        Store.playOrderChime();
+        Store.toast('🔔 تم تشغيل صوت تنبيه الطلب الجديد!', 'success');
+      };
+    }
+    if ($('kdsRefreshBtn')) {
+      $('kdsRefreshBtn').onclick = async () => {
+        await Store.hydrateFromCloud();
+        refreshAll();
+        Store.toast('تم تحديث شاشة الكاشير الآن', 'success');
+      };
+    }
+
+    // Loyalty & Payments Settings
+    if ($('saveLoyaltyCfgBtn')) {
+      $('saveLoyaltyCfgBtn').onclick = () => {
+        config.loyalty = Object.assign({}, config.loyalty || {}, {
+          enabled: $('cfgLoyaltyEnabled').checked,
+          cashbackPercent: Math.max(1, Number($('cfgLoyaltyPct').value) || 5),
+          pointsPerEgp: 10,
+          minRedeemEgp: Math.max(1, Number($('cfgLoyaltyMin').value) || 5)
+        });
+        Store.saveConfig(config);
+        Store.toast('تم حفظ إعدادات الولاء والكاش باك 🏆', 'success');
+      };
+    }
+    if ($('savePaymentCfgBtn')) {
+      $('savePaymentCfgBtn').onclick = () => {
+        config.payments = Object.assign({}, config.payments || {}, {
+          cash: true,
+          instapay: true,
+          instapayHandle: ($('cfgInstapay').value || '').trim(),
+          wallet: true,
+          walletNumber: ($('cfgWallet').value || '').trim(),
+          card: true,
+          paymobUrl: ($('cfgPaymobUrl').value || '').trim()
+        });
+        Store.saveConfig(config);
+        Store.toast('تم حفظ إعدادات الدفع الإلكتروني 💳', 'success');
+      };
+    }
+    if ($('crmSearchInput')) $('crmSearchInput').oninput = renderLoyaltyCrm;
+
+    // Supabase Cloud Tab Actions
+    if ($('copySchemaSqlBtn')) {
+      $('copySchemaSqlBtn').onclick = async () => {
+        try {
+          const res = await fetch('supabase/schema.sql?v=2026.4');
+          const txt = await res.text();
+          if (navigator.clipboard) await navigator.clipboard.writeText(txt);
+          Store.toast('تم نسخ كود supabase/schema.sql — الصقه في Supabase SQL Editor وشغّله!', 'success');
+        } catch (e) {
+          Store.toast('افتح الملف supabase/schema.sql من المستودع مباشرة', 'warning');
+        }
+      };
+    }
+    if ($('sbConnectBtn')) {
+      $('sbConnectBtn').onclick = async () => {
+        const url = ($('sbUrlInput').value || '').trim();
+        const key = ($('sbKeyInput').value || '').trim();
+        if (!url || !key) {
+          Store.toast('أدخل Project URL ومفتاح Anon Key أولاً', 'warning');
+          return;
+        }
+        const ok = await window.MakkaSupabase.saveCreds(url, key);
+        updateCloudStatusUI();
+        if (ok) {
+          await Store.hydrateFromCloud();
+          refreshAll();
+          Store.toast('☁️ تم الاتصال بـ Supabase Realtime بنجاح!', 'success');
+        } else {
+          Store.toast('تعذّر الاتصال — تأكد من تشغيل schema.sql وصحة البيانات', 'error');
+        }
+      };
+    }
+    if ($('sbPushDataBtn')) {
+      $('sbPushDataBtn').onclick = async () => {
+        if (!window.MakkaSupabase || !window.MakkaSupabase.isConnected()) {
+          Store.toast('اتصل بـ Supabase أولاً قبل رفع البيانات', 'warning');
+          return;
+        }
+        const res = await window.MakkaSupabase.pushAllLocalToCloud(Store);
+        if (res.ok) Store.toast(`🚀 تم رفع ${res.branches} فرع و${res.orders} طلب و${res.customers} عميل إلى Supabase!`, 'success');
+        else Store.toast(res.message || 'فشل الرفع', 'error');
+      };
+    }
+    if ($('sbPullDataBtn')) {
+      $('sbPullDataBtn').onclick = async () => {
+        const ok = await Store.hydrateFromCloud();
+        if (ok) { refreshAll(); Store.toast('تم سحب أحدث البيانات من Supabase ⚡', 'success'); }
+        else Store.toast('غير متصل بـ Supabase حالياً', 'warning');
+      };
+    }
+    if ($('sbExportConfigBtn')) $('sbExportConfigBtn').onclick = () => { Store.exportSupabaseConfigJs(); Store.toast('تم تحميل supabase-config.js', 'success'); };
+    if ($('pubExportSbBtn')) $('pubExportSbBtn').onclick = () => { Store.exportSupabaseConfigJs(); Store.toast('تم تحميل supabase-config.js', 'success'); };
+
     $('globalBranchFilter').onchange = (e) => {
       globalBranchId = e.target.value;
       renderOverview();
+      renderKdsBoard();
       renderOrdersTable();
     };
     $('globalRangeFilter').onchange = (e) => {
       globalRange = e.target.value;
       renderOverview();
+      renderKdsBoard();
       renderOrdersTable();
     };
 
     $('seedDemoBtn').onclick = () => {
       const n = Store.seedDemoOrders();
       refreshAll();
-      Store.toast(`تم تحميل ${n} طلب تجريبي موزّعين على الفروع للمعاينة!`, 'success');
+      Store.toast(`تم تحميل ${n} طلب تجريبي + عملاء ولاء موزّعين على الـ 18 فرعاً!`, 'success');
     };
     $('clearDemoOrdersBtn').onclick = () => {
       Store.clearDemoOrders();
@@ -852,8 +1243,20 @@
       bd.onclick = (e) => { if (e.target === bd) closeModal(bd.id); };
     });
 
-    // Live cross-tab updates when customer places an order in index.html
-    Store.onSync(async () => {
+    // Live updates (Supabase Realtime + Cross-Tab) with Audio Chime on new orders!
+    Store.onSync(async (ev) => {
+      if (ev && ev.type === 'cloud_status') {
+        updateCloudStatusUI();
+        return;
+      }
+      if (ev && ev.type === 'new_order') {
+        const ord = ev.payload;
+        const matchesRole = roleSession.role !== 'branch' || !ord || ord.branchId === roleSession.branchId;
+        if (matchesRole) {
+          if (kdsSoundEnabled) Store.playOrderChime();
+          Store.toast(`🔔 طلب جديد وصل! ${ord ? (ord.id + ' — فرع ' + ord.branchName) : ''}`, 'success');
+        }
+      }
       menuData = await Store.loadMenuData();
       refreshAll();
     });
@@ -864,6 +1267,10 @@
     try {
       menuData = await Store.loadMenuData();
       refreshAll();
+      Store.initCloud().then(() => {
+        updateCloudStatusUI();
+        refreshAll();
+      });
     } catch (err) {
       console.error(err);
       Store.toast('حدث خطأ أثناء تحميل بيانات المنيو', 'error');

@@ -1691,8 +1691,311 @@
 
   /* Compact bottom nav & floating cart */
   .mobile-bottom-nav { display: flex; }
-  .mobile-bottom-nav a, .mobile-bottom-nav button { padding: 6px 4px 7px; font-size: 11px; }
-  .mobile-bottom-nav span.ic { font-size: 17px; }
+  .mobile-bottom-nav a, .mobile-bottom-nav button { padding: 6px 3px 7px; font-size: 10.5px; }
+  .mobile-bottom-nav span.ic { font-size: 16px; }
   .floating-cart-bar { bottom: 60px; padding: 8px 12px 8px 14px; }
   .customizer-hero { height: 230px; }
+  .pwa-install-strip { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pwa-strip-actions { justify-content: flex-start; }
 }
+
+/* ===== World-Class Features: AR/EN Toggle, PWA Strip, Smart Upsells, Payments, Loyalty & Order Tracker ===== */
+.lang-toggle-btn {
+  min-width: 40px;
+  padding: 0 11px !important;
+  font-weight: 900;
+  font-size: 12.5px;
+  color: var(--brand-green-800);
+  border-color: var(--brand-green-500);
+}
+.lang-toggle-btn:hover {
+  background: var(--brand-green-50);
+}
+
+/* PWA Install & Notifications Strip */
+.pwa-install-strip {
+  margin-top: 12px;
+  background: linear-gradient(135deg, #fff 0%, var(--brand-green-50) 100%);
+  border: 1.5px solid #CBE7CE;
+  border-radius: var(--r-lg);
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-xs);
+}
+.pwa-strip-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pwa-strip-info img {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid var(--brand-green-600);
+  flex-shrink: 0;
+}
+.pwa-strip-info strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--brand-green-900);
+}
+.pwa-strip-info span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-500);
+  line-height: 1.4;
+}
+.pwa-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.pwa-dismiss-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(24, 35, 27, 0.08);
+  color: var(--ink-700);
+  font-size: 16px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Smart Upsell Engine inside Cart */
+.upsell-nudge {
+  background: var(--mango-50);
+  border: 1px dashed var(--mango-500);
+  color: var(--mango-600);
+  border-radius: var(--r-sm);
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.upsell-box {
+  background: var(--brand-green-50);
+  border: 1px solid #CBE7CE;
+  border-radius: var(--r-md);
+  padding: 10px 11px;
+  margin-bottom: 10px;
+}
+.upsell-head {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--brand-green-900);
+  margin-bottom: 8px;
+}
+.upsell-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+  scrollbar-width: none;
+}
+.upsell-rail::-webkit-scrollbar { display: none; }
+.upsell-card {
+  flex: 0 0 132px;
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-sm);
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+}
+.upsell-card img {
+  width: 100%;
+  height: 68px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #2E8B42 url('../assets/images/makka-card-bg.webp') center/cover no-repeat;
+  padding: 3px;
+}
+.upsell-card .u-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.upsell-card .u-price {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--brand-green-800);
+}
+.upsell-card button {
+  padding: 4px 8px;
+  border-radius: var(--r-pill);
+  border: 0;
+  background: var(--brand-green-700);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.upsell-addons-wrap {
+  margin-bottom: 12px;
+}
+.upsell-addon-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.upsell-addon-btn {
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--mango-400);
+  background: #fff;
+  color: var(--mango-600);
+  font-size: 11.5px;
+  font-weight: 800;
+  transition: all 0.15s;
+}
+.upsell-addon-btn:hover {
+  background: var(--mango-500);
+  color: #fff;
+}
+
+/* Electronic Payment Selector */
+.payment-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.pay-opt-btn {
+  padding: 9px 8px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-strong);
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-700);
+  transition: all 0.16s;
+}
+.pay-opt-btn.active {
+  border-color: var(--brand-green-700);
+  background: var(--brand-green-50);
+  color: var(--brand-green-900);
+  box-shadow: 0 0 0 2px rgba(40, 130, 62, 0.12);
+}
+.payment-details-box {
+  margin-top: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pay-handle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fff;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--brand-green-600);
+  font-weight: 900;
+  color: var(--brand-green-900);
+}
+
+/* Loyalty Wallet Card & Checkout Integration */
+.loyalty-hero-card {
+  background: linear-gradient(135deg, var(--brand-green-900), var(--brand-green-700));
+  color: #fff;
+  border-radius: var(--r-md);
+  padding: 16px;
+}
+.loyalty-wallet-card {
+  background: #fff;
+  border: 1.5px solid #CBE7CE;
+  border-radius: var(--r-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.loyalty-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.loyalty-stat {
+  background: var(--bg-canvas);
+  border-radius: var(--r-sm);
+  padding: 10px 6px;
+}
+.loyalty-stat strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--brand-green-800);
+}
+.loyalty-stat span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-500);
+}
+.checkout-loyalty-box {
+  margin-top: 10px;
+  background: linear-gradient(135deg, #FFF8E6, #F2FAF3);
+  border: 1.5px solid var(--mango-400);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+.loyalty-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-weight: 800;
+}
+
+/* Live Order Tracker Timeline */
+.track-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 14px 0;
+}
+.track-step {
+  text-align: center;
+  padding: 10px 4px;
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-soft);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-500);
+  transition: all 0.25s;
+}
+.track-step .t-ic { display: block; font-size: 20px; margin-bottom: 4px; }
+.track-step.done {
+  background: var(--brand-green-50);
+  border-color: var(--brand-green-600);
+  color: var(--brand-green-900);
+}
+.track-step.current {
+  background: var(--brand-green-700);
+  border-color: var(--brand-green-700);
+  color: #fff;
+  box-shadow: var(--shadow-green);
+}
+

@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>👑 لوحة تحكم مالك عصير مكة — Makka Juice Alexandria</title>
   <meta name="description" content="لوحة المالك المتقدمة لإدارة فروع عصير مكة، الأسعار، أرقام الواتساب، المنيو، الطلبات والإحصائيات.">
+  <meta name="theme-color" content="#165428">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css?v=2026.3">
-  <link rel="stylesheet" href="css/dashboard.css?v=2026.3">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.4">
+  <link rel="stylesheet" href="css/dashboard.css?v=2026.4">
 </head>
 <body>
 <div class="dash-layout">
@@ -20,16 +23,29 @@
     <div class="dash-brand">
       <img src="assets/logo.webp" alt="عصير مكة">
       <div>
-        <strong>لوحة المالك</strong>
-        <span>Makka Juice</span>
+        <strong id="sidebarRoleTitle">لوحة المالك</strong>
+        <span id="sidebarRoleSub">Makka Juice — كل الفروع</span>
       </div>
     </div>
 
+    <div class="sidebar-status-row">
+      <button type="button" class="cloud-pill offline" id="dashCloudBadge">💾 وضع محلي — اربط Supabase</button>
+      <button type="button" class="role-switch-pill" id="openRoleModalBtn">👥 تبديل الدور (مالك / كاشير فرع)</button>
+    </div>
+
     <nav class="dash-nav" id="dashNav" aria-label="أقسام لوحة التحكم">
-      <button type="button" class="dash-nav-btn active" data-tab="overview">
+      <button type="button" class="dash-nav-btn active" data-tab="overview" data-owner-only="1">
         <span>📊 نظرة عامة والتحليلات</span>
       </button>
-      <button type="button" class="dash-nav-btn" data-tab="branches">
+      <button type="button" class="dash-nav-btn" data-tab="kds">
+        <span>🔔 شاشة الكاشير والمطبخ</span>
+        <span class="badge" id="navKdsCount">0</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="orders">
+        <span>🧾 سجل الطلبات والفواتير</span>
+        <span class="badge" id="navOrderCount">0</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="branches" data-owner-only="1">
         <span>📍 الفروع والواتساب</span>
         <span class="badge" id="navBranchCount">18</span>
       </button>
@@ -37,14 +53,17 @@
         <span>🧃 المنيو وأسعار الفروع</span>
         <span class="badge" id="navMenuCount">453</span>
       </button>
-      <button type="button" class="dash-nav-btn" data-tab="orders">
-        <span>🧾 سجل الطلبات المباشر</span>
-        <span class="badge" id="navOrderCount">0</span>
+      <button type="button" class="dash-nav-btn" data-tab="loyalty" data-owner-only="1">
+        <span>🏆 الولاء والعملاء والدفع</span>
+        <span class="badge" id="navCustomersCount">0</span>
       </button>
-      <button type="button" class="dash-nav-btn" data-tab="promos">
+      <button type="button" class="dash-nav-btn" data-tab="promos" data-owner-only="1">
         <span>🎁 العروض وأكواد الخصم</span>
       </button>
-      <button type="button" class="dash-nav-btn" data-tab="publish">
+      <button type="button" class="dash-nav-btn" data-tab="cloud" data-owner-only="1">
+        <span>☁️ الربط السحابي Supabase</span>
+      </button>
+      <button type="button" class="dash-nav-btn" data-tab="publish" data-owner-only="1">
         <span>🚀 التصدير وأكواد QR</span>
       </button>
     </nav>
@@ -240,7 +259,8 @@
           <select class="ctrl-select" id="orderStatusFilter">
             <option value="all">كل الحالات</option>
             <option value="new">🆕 جديد</option>
-            <option value="preparing">🥤 قيد التحضير</option>
+            <option value="preparing">🍹 قيد التحضير</option>
+            <option value="out_for_delivery">🛵 خرج للتوصيل</option>
             <option value="completed">✅ مكتمل</option>
             <option value="cancelled">❌ ملغي</option>
           </select>
@@ -259,7 +279,7 @@
                 <th>الوقت</th>
                 <th>الفرع</th>
                 <th>العميل</th>
-                <th>الاستلام</th>
+                <th>الاستلام والدفع</th>
                 <th>الأصناف</th>
                 <th>الإجمالي</th>
                 <th>الحالة</th>
@@ -267,6 +287,105 @@
               </tr>
             </thead>
             <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB KDS: LIVE CASHIER & KITCHEN ORDER SCREEN -->
+    <section class="tab-panel" id="tab-kds">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>🔔 شاشة الكاشير والمطبخ المباشرة (Live KDS)</h2>
+            <span class="sub">استقبال الطلبات لحظياً مع تنبيه صوتي، تغيير الحالة بضغطة واحدة، وطباعة فواتير حرارية 80mm</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-green btn-sm" id="kdsSoundToggleBtn">🔊 الصوت مفعّل</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="kdsTestSoundBtn">🔔 تجربة الجرس</button>
+            <button type="button" class="btn btn-mango btn-sm" id="kdsRefreshBtn">🔄 تحديث الآن</button>
+          </div>
+        </div>
+        <div class="kds-board" id="kdsBoard"></div>
+      </div>
+    </section>
+
+    <!-- TAB LOYALTY & PAYMENTS CRM -->
+    <section class="tab-panel" id="tab-loyalty">
+      <div class="dash-grid-equal">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>🏆 إعدادات نقاط الولاء والكاش باك</h2>
+              <span class="sub">تحفيز العملاء على تكرار الطلب تلقائياً برقم الموبايل</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px">
+              <input type="checkbox" id="cfgLoyaltyEnabled" checked> تفعيل نظام نقاط الولاء والكاش باك للعملاء
+            </label>
+            <div class="form-grid-2">
+              <div class="form-group"><label>نسبة الكاش باك (%)</label><input type="number" id="cfgLoyaltyPct" min="1" max="30" value="5"></div>
+              <div class="form-group"><label>الحد الأدنى للاستبدال (ج.م)</label><input type="number" id="cfgLoyaltyMin" min="1" value="5"></div>
+            </div>
+            <button type="button" class="btn btn-green" id="saveLoyaltyCfgBtn">💾 حفظ إعدادات الولاء</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>💳 إعدادات الدفع الإلكتروني (InstaPay / المحافظ / Paymob)</h2>
+              <span class="sub">تظهر مباشرة للعميل في السلة ويمكن تخصيصها لكل فرع</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="form-grid-2">
+              <div class="form-group"><label>حساب إنستا باي العام (IPA)</label><input id="cfgInstapay" dir="ltr" placeholder="makkajuice@instapay"></div>
+              <div class="form-group"><label>رقم المحفظة الإلكترونية العام</label><input id="cfgWallet" dir="ltr" placeholder="01000783581"></div>
+            </div>
+            <div class="form-group"><label>رابط بوابة الدفع Paymob / Apple Pay (اختياري)</label><input id="cfgPaymobUrl" dir="ltr" placeholder="https://accept.paymob.com/..."></div>
+            <button type="button" class="btn btn-mango" id="savePaymentCfgBtn">💾 حفظ إعدادات الدفع الإلكتروني</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inactive Customers Re-engagement Alert -->
+      <div class="panel-card" id="inactiveCustomersCard">
+        <div class="panel-head">
+          <div>
+            <h2>📣 تذكير العملاء الغائبين (+14 يوم بدون طلب)</h2>
+            <span class="sub">أرسل عرض عودة شخصي على واتساب بضغطة واحدة لزيادة تكرار الطلبات</span>
+          </div>
+        </div>
+        <div id="inactiveCustomersList"></div>
+      </div>
+
+      <!-- Full Loyalty CRM Table -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>👥 قاعدة بيانات العملاء ومحافظ النقاط (CRM)</h2>
+            <span class="sub">مرتّب حسب أعلى عملاء إنفاقاً مع إمكانية إضافة نقاط هدية أو مراسلة واتساب</span>
+          </div>
+          <input type="search" class="ctrl-input" id="crmSearchInput" placeholder="🔍 ابحث بالاسم أو رقم الموبايل..." style="min-width:230px">
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>العميل</th>
+                <th>الموبايل</th>
+                <th>المستوى</th>
+                <th>النقاط</th>
+                <th>الكاش باك</th>
+                <th>الطلبات</th>
+                <th>إجمالي الصرف</th>
+                <th>آخر طلب</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="crmTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -301,18 +420,66 @@
       </div>
     </section>
 
+    <!-- TAB CLOUD: SUPABASE REALTIME SETUP -->
+    <section class="tab-panel" id="tab-cloud">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>☁️ الربط السحابي اللحظي — Supabase PostgreSQL & Realtime</h2>
+            <span class="sub">مزامنة فورية للطلبات، الأسعار، توفر الأصناف، ونقاط الولاء بين المالك والـ 18 فرعاً وكل العملاء من أي موبايل</span>
+          </div>
+          <span class="status-pill paused" id="cloudPanelStatusBadge">غير متصل بعد</span>
+        </div>
+
+        <div class="cloud-steps-grid">
+          <div class="cloud-step-box">
+            <strong>1️⃣ أنشئ الجداول في Supabase</strong>
+            <p>افتح مشروعك على <a href="https://supabase.com/dashboard" target="_blank" rel="noopener" style="color:var(--brand-green-700);text-decoration:underline">supabase.com</a> ← اذهب إلى <b>SQL Editor</b> ← الصق كود الجداول وشغّله مرة واحدة.</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="copySchemaSqlBtn" style="margin-top:8px">📋 نسخ كود SQL (supabase/schema.sql)</button>
+          </div>
+          <div class="cloud-step-box">
+            <strong>2️⃣ الصق بيانات مشروع Supabase</strong>
+            <p>من <b>Project Settings → API</b> انسخ <code>Project URL</code> ومفتاح <code>anon public</code> فقط (لا تستخدم service_role).</p>
+          </div>
+          <div class="cloud-step-box">
+            <strong>3️⃣ ارفع البيانات وصدّر الإعداد</strong>
+            <p>اضغط <b>رفع البيانات الحالية</b> لترحيل الـ 18 فرعاً والطلبات، ثم حمّل <code>supabase-config.js</code> وارفعه لـ GitHub Pages.</p>
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top:16px">
+          <div class="form-group">
+            <label>Supabase Project URL *</label>
+            <input id="sbUrlInput" dir="ltr" placeholder="https://xxxxxxxxxxxx.supabase.co">
+          </div>
+          <div class="form-group">
+            <label>Supabase Anon Public Key *</label>
+            <input id="sbKeyInput" dir="ltr" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+          </div>
+        </div>
+        <div id="sbStatusMessage" style="margin-top:10px;font-size:13px;font-weight:800;color:var(--ink-700)"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button type="button" class="btn btn-green" id="sbConnectBtn">🔗 حفظ والاتصال بـ Supabase</button>
+          <button type="button" class="btn btn-mango" id="sbPushDataBtn">🚀 رفع كل الفروع والبيانات إلى Supabase</button>
+          <button type="button" class="btn btn-ghost" id="sbPullDataBtn">⬇️ سحب آخر تحديث من Supabase</button>
+          <button type="button" class="btn btn-ghost" id="sbExportConfigBtn">💾 تحميل supabase-config.js للنشر</button>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 6: EXPORT, PUBLISH & QR PRINT SHEET -->
     <section class="tab-panel" id="tab-publish">
       <div class="panel-card no-print">
         <div class="panel-head">
           <div>
             <h2>🚀 نشر التعديلات على GitHub Pages والنسخ الاحتياطي</h2>
-            <span class="sub">التعديلات تُحفظ وتظهر فوراً على هذا الجهاز — ولنشرها لكل عملاء الإنترنت ارفع الملفات المصدّرة لمستودع GitHub</span>
+            <span class="sub">عند ربط Supabase تتزامن كل التعديلات تلقائياً لحظياً — ويمكنك أيضاً تصدير نسخ احتياطية وطباعة أكواد QR</span>
           </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button type="button" class="btn btn-green" id="pubExportConfigBtn">⬇️ تحميل menu-config.js المحدث</button>
           <button type="button" class="btn btn-mango" id="pubExportMenuBtn">⬇️ تحميل data/menu-data.json المحدث</button>
+          <button type="button" class="btn btn-ghost" id="pubExportSbBtn">☁️ تحميل supabase-config.js</button>
           <button type="button" class="btn btn-ghost" id="pubExportAllCsvBtn">📥 تصدير كل الطلبات Excel CSV</button>
           <button type="button" class="btn btn-ghost" id="printQrSheetBtn">🖨️ طباعة أكواد QR لكل الفروع</button>
         </div>
@@ -331,6 +498,38 @@
   </main>
 </div>
 
+<!-- Role Switcher Modal (Owner vs Branch Manager / Cashier) -->
+<div class="modal-backdrop" id="roleSwitchModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>👥 تبديل الصلاحية (المالك العام / كاشير فرع)</h3>
+      <button type="button" class="close-btn" data-close-modal="roleSwitchModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>اختر نوع الحساب</label>
+        <select id="roleTypeSelect">
+          <option value="owner">👑 المالك العام (إدارة كل الفروع والتحليلات)</option>
+          <option value="branch">🏪 مدير / كاشير فرع (شاشة المطبخ + طلبات وتوفر الفرع فقط)</option>
+        </select>
+      </div>
+      <div class="form-group" id="roleBranchWrap" style="display:none">
+        <label>اختر الفرع</label>
+        <select id="roleBranchSelect"></select>
+      </div>
+      <div class="form-group">
+        <label>الرمز السري (PIN)</label>
+        <input type="password" id="rolePinInput" dir="ltr" placeholder="المالك: 17370 | الفرع الافتراضي: 1234">
+      </div>
+      <small style="color:var(--ink-500)">الرمز الافتراضي للمالك: <b>17370</b> — ولأي فرع: <b>1234</b> (يمكن تغييره لكل فرع من صفحة الفروع).</small>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" data-close-modal="roleSwitchModal">إلغاء</button>
+      <button type="button" class="btn btn-green" id="applyRoleBtn">✅ تفعيل الصلاحية</button>
+    </div>
+  </div>
+</div>
+
 <!-- Branch Edit/Add Modal -->
 <div class="modal-backdrop" id="branchEditModal" role="dialog" aria-modal="true">
   <div class="modal-panel">
@@ -342,7 +541,7 @@
       <input type="hidden" id="beId">
       <div class="form-grid-2">
         <div class="form-group"><label>اسم الفرع *</label><input id="beName" placeholder="مثال: سموحة 1"></div>
-        <div class="form-group"><label>المحافظة / المنطقة</label><input id="beZone" placeholder="الإسكندرية"></div>
+        <div class="form-group"><label>المحافظة / المنطقة</label><input id="beZone" placeholder="الإسكندرية / القاهرة والجيزة"></div>
       </div>
       <div class="form-group"><label>العنوان التفصيلي</label><input id="beAddress" placeholder="الشارع وأقرب علامة مميزة"></div>
       <div class="form-grid-2">
@@ -360,6 +559,11 @@
         <div class="form-group"><label>ساعة الفتح</label><input type="time" id="beOpen" value="09:00"></div>
         <div class="form-group"><label>ساعة الإغلاق</label><input type="time" id="beClose" value="02:00"></div>
       </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label>رمز PIN كاشير الفرع</label><input id="bePin" dir="ltr" placeholder="1234"></div>
+        <div class="form-group"><label>حساب إنستا باي الفرع (اختياري)</label><input id="beInstapay" dir="ltr" placeholder="makkajuice@instapay"></div>
+      </div>
+      <div class="form-group"><label>رقم محفظة الفرع الإلكترونية (اختياري)</label><input id="beWallet" dir="ltr" placeholder="010xxxxxxxx"></div>
       <div style="display:flex;gap:18px;flex-wrap:wrap">
         <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px"><input type="checkbox" id="beIs24h"> مفتوح 24 ساعة</label>
         <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px"><input type="checkbox" id="beActive" checked> الفرع نشط ومفعل</label>
@@ -452,8 +656,11 @@
   </div>
 </div>
 
-<script src="menu-config.js?v=2026.3"></script>
-<script src="js/store.js?v=2026.3"></script>
-<script src="js/dashboard-app.js?v=2026.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js?v=2026.4"></script>
+<script src="menu-config.js?v=2026.4"></script>
+<script src="js/supabase-client.js?v=2026.4"></script>
+<script src="js/store.js?v=2026.4"></script>
+<script src="js/dashboard-app.js?v=2026.4"></script>
 </body>
 </html>

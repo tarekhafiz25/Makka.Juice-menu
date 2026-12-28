@@ -1,0 +1,40 @@
+{
+  "name": "عصير مكة — Makka Juice",
+  "short_name": "عصير مكة",
+  "description": "المنيو الإلكتروني الرسمي لعصير مكة — عصائر طبيعية 100%، كنافة دبي، ميكسات وحلويات في الإسكندرية والقاهرة والجيزة والدلتا والساحل الشمالي.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F3",
+  "theme_color": "#28823E",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": ["food", "shopping", "lifestyle"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "المنيو الإلكتروني",
+      "short_name": "المنيو",
+      "url": "./index.html#menuSection"
+    },
+    {
+      "name": "لوحة المالك والكاشير",
+      "short_name": "لوحة المالك",
+      "url": "./dashboard.html"
+    }
+  ]
+}

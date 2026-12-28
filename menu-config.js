@@ -11,6 +11,21 @@ window.MAKKA_CONFIG = {
   heroImage: "assets/images/hero-banner.webp",
   ownerPin: "17370",
   currency: "ج.م",
+  loyalty: {
+    enabled: true,
+    cashbackPercent: 5,
+    pointsPerEgp: 10,
+    minRedeemEgp: 5
+  },
+  payments: {
+    cash: true,
+    instapay: true,
+    instapayHandle: "makkajuice@instapay",
+    wallet: true,
+    walletNumber: "01000783581",
+    card: true,
+    paymobUrl: ""
+  },
   promos: [
     {
       id: "promo-1",

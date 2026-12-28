@@ -3,14 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>عصير مكة | Makka Juice Alexandria — المنيو الإلكتروني الرسمي</title>
-  <meta name="description" content="المنيو الإلكتروني الرسمي لشركة عصير مكة — Makka Juice Alexandria. عصائر طبيعية 100%، كنافة دبي، ميكسات، مكسرات وحلويات. اختر فرعك واطلب مباشرة عبر واتساب. الخط الساخن 17370.">
+  <title>عصير مكة | Makka Juice — المنيو الإلكتروني الرسمي</title>
+  <meta name="description" content="المنيو الإلكتروني الرسمي لشركة عصير مكة — Makka Juice. عصائر طبيعية 100%، كنافة دبي، ميكسات، مكسرات وحلويات في الإسكندرية والقاهرة والجيزة والدلتا والساحل الشمالي. الخط الساخن 17370.">
+  <meta name="theme-color" content="#28823E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="عصير مكة">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css?v=2026.3">
-  <link rel="stylesheet" href="css/menu.css?v=2026.3">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.4">
+  <link rel="stylesheet" href="css/menu.css?v=2026.4">
 </head>
 <body>
 <div class="app-shell">
@@ -19,11 +25,13 @@
   <div class="utility-bar">
     <div class="utility-inner">
       <div class="utility-left">
-        <span>🌿 عصائر طبيعية 100% — الإسكندرية · القاهرة والجيزة · الدلتا · الساحل الشمالي</span>
+        <span data-i18n="utilityRegions">🌿 عصائر طبيعية 100% — الإسكندرية · القاهرة والجيزة · الدلتا · الساحل الشمالي</span>
       </div>
       <div class="utility-right">
-        <a class="utility-hotline" href="tel:17370">📞 الخط الساخن: <span dir="ltr">17370</span></a>
-        <a class="utility-owner-link" href="dashboard.html">👑 لوحة المالك</a>
+        <a class="utility-hotline" href="tel:17370"><span data-i18n="hotlineLabel">📞 الخط الساخن:</span> <span dir="ltr">17370</span></a>
+        <button type="button" class="utility-owner-link" id="openLoyaltyTopBtn">🏆 <span data-i18n="navLoyalty">نقاطي</span></button>
+        <button type="button" class="utility-owner-link" id="openTrackTopBtn" style="display:none">📦 <span id="topTrackOrderLabel">تتبع طلبي</span></button>
+        <a class="utility-owner-link" href="dashboard.html" data-i18n="ownerPanel">👑 لوحة المالك</a>
       </div>
     </div>
   </div>
@@ -34,8 +42,8 @@
       <a class="nav-brand" href="#top" id="brandTopLink">
         <img class="nav-logo" src="assets/logo.webp" alt="شعار عصير مكة Makka Juice">
         <div class="nav-brand-text">
-          <strong>عصير مكة</strong>
-          <span>Makka Juice</span>
+          <strong data-i18n="brand">عصير مكة</strong>
+          <span data-i18n="brandSub">Makka Juice</span>
         </div>
       </a>
 
@@ -47,12 +55,13 @@
       </button>
 
       <div class="nav-actions">
+        <button type="button" class="icon-btn lang-toggle-btn" id="langToggleBtn" title="Switch Language AR/EN">EN</button>
         <button type="button" class="icon-btn qr-nav-btn" id="openQrModalBtn" title="كود QR للفرع">
-          <span>📱</span><span class="hide-sm">QR الفرع</span>
+          <span>📱</span><span class="hide-sm" data-i18n="qrBtn">QR الفرع</span>
         </button>
         <button type="button" class="icon-btn cart-nav-btn" id="openCartBtn" aria-label="فتح سلة الطلبات">
           <span>🧺</span>
-          <span class="hide-sm">السلة</span>
+          <span class="hide-sm" data-i18n="cartBtn">السلة</span>
           <span class="cart-badge-count" id="navCartCount">0</span>
         </button>
       </div>
@@ -69,12 +78,12 @@
               <img src="assets/logo.webp" alt="شعار عصير مكة">
             </div>
             <div class="hero-titles">
-              <h1>عصير مكة</h1>
-              <div class="hero-en">Makka Juice Alexandria</div>
+              <h1 data-i18n="brand">عصير مكة</h1>
+              <div class="hero-en">Makka Juice Egypt</div>
             </div>
           </div>
 
-          <p class="hero-subtitle">
+          <p class="hero-subtitle" data-i18n="heroSubtitle">
             أطعم عصائر طبيعية 100% وميكسات حصرية وحلويات طازجة يومياً. اختار فرعك في الإسكندرية أو القاهرة والجيزة أو الدلتا والساحل لتظهر أسعاره الخاصة ورقم الواتساب المباشر.
           </p>
 
@@ -95,13 +104,16 @@
             </div>
             <div class="hero-actions">
               <a class="btn-wa" id="heroWaBtn" target="_blank" rel="noopener" href="#">
-                💬 اطلب واتساب: <span dir="ltr" id="heroWaNum">01000783581</span>
+                <span data-i18n="orderWa">💬 اطلب واتساب:</span> <span dir="ltr" id="heroWaNum">01000783581</span>
               </a>
-              <button type="button" class="btn-primary" id="heroChangeBranchBtn">
+              <button type="button" class="btn-primary" id="heroChangeBranchBtn" data-i18n="changeBranch">
                 📍 تغيير الفرع
               </button>
-              <button type="button" class="btn-glass" id="nearestBranchBtn">
+              <button type="button" class="btn-glass" id="nearestBranchBtn" data-i18n="nearestBranch">
                 🧭 أقرب فرع إليّ
+              </button>
+              <button type="button" class="btn-glass" id="heroTrackOrderBtn" style="display:none" data-i18n="trackOrderBtn">
+                📦 تتبع طلبك المباشر
               </button>
             </div>
           </div>
@@ -109,6 +121,22 @@
 
         <div class="hero-media">
           <img src="assets/images/hero-banner.webp" alt="عصائر مكة الطبيعية — مانجو، فراولة، أفوكادو، وليمون نعناع">
+        </div>
+      </div>
+
+      <!-- Sleek PWA Install & Push Notifications Strip -->
+      <div class="pwa-install-strip" id="pwaInstallStrip">
+        <div class="pwa-strip-info">
+          <img src="assets/icon-192.png" alt="تطبيق عصير مكة">
+          <div>
+            <strong data-i18n="pwaInstallTitle">ثبّت تطبيق عصير مكة على موبايلك</strong>
+            <span data-i18n="pwaInstallSub">طلب أسرع بضغطة واحدة وإشعارات فورية بالعروض وحالة طلبك</span>
+          </div>
+        </div>
+        <div class="pwa-strip-actions">
+          <button type="button" class="mini-btn green" id="pwaInstallBtn" data-i18n="pwaInstallBtn">📲 تثبيت التطبيق</button>
+          <button type="button" class="mini-btn" id="pwaNotifyBtn" data-i18n="pwaNotifyBtn">🔔 تفعيل الإشعارات</button>
+          <button type="button" class="pwa-dismiss-btn" id="pwaDismissBtn" aria-label="إخفاء">×</button>
         </div>
       </div>
 
@@ -120,8 +148,8 @@
     <section class="section-block" id="featuredSection">
       <div class="section-head">
         <div>
-          <h2>⭐ الأكثر طلباً في عصير مكة</h2>
-          <p>اختيارات عملائنا المفضلة بأسعار <strong id="featuredBranchLabel">فرع سموحة 1</strong></p>
+          <h2 data-i18n="bestSellersTitle">⭐ الأكثر طلباً في عصير مكة</h2>
+          <p><span data-i18n="bestSellersSub">اختيارات عملائنا المفضلة بأسعار</span> <strong id="featuredBranchLabel">فرع سموحة 1</strong></p>
         </div>
       </div>
       <div class="featured-rail" id="featuredRail"></div>
@@ -132,14 +160,14 @@
       <div class="search-filter-row">
         <div class="search-box">
           <span class="search-icon">🔍</span>
-          <input type="search" id="menuSearchInput" placeholder="ابحث عن عصير، كنافة دبي، مانجو، قشطوطة، بوريو...">
+          <input type="search" id="menuSearchInput" data-i18n-ph="searchPlaceholder" placeholder="ابحث عن عصير، كنافة دبي، مانجو، قشطوطة، بوريو...">
         </div>
         <div class="quick-filters" id="quickFilters">
-          <button type="button" class="qfilter-btn active" data-qf="all">الكل</button>
-          <button type="button" class="qfilter-btn" data-qf="featured">⭐ الأكثر طلباً</button>
-          <button type="button" class="qfilter-btn" data-qf="budget">💚 أقل من 40 ج</button>
-          <button type="button" class="qfilter-btn" data-qf="drinks">🥤 مشروبات</button>
-          <button type="button" class="qfilter-btn" data-qf="sweets">🍮 حلويات</button>
+          <button type="button" class="qfilter-btn active" data-qf="all" data-i18n="qfAll">الكل</button>
+          <button type="button" class="qfilter-btn" data-qf="featured" data-i18n="qfFeatured">⭐ الأكثر طلباً</button>
+          <button type="button" class="qfilter-btn" data-qf="budget" data-i18n="qfBudget">💚 أقل من 40 ج</button>
+          <button type="button" class="qfilter-btn" data-qf="drinks" data-i18n="qfDrinks">🥤 مشروبات</button>
+          <button type="button" class="qfilter-btn" data-qf="sweets" data-i18n="qfSweets">🍮 حلويات</button>
         </div>
       </div>
     </section>
@@ -162,10 +190,10 @@
     <section class="section-block" id="branchesSection">
       <div class="section-head">
         <div>
-          <h2>📍 فروع عصير مكة في مصر</h2>
-          <p>الإسكندرية · القاهرة والجيزة · الدلتا · الساحل الشمالي — لكل فرع أسعاره الخاصة ورقم واتساب مباشر</p>
+          <h2 data-i18n="branchesTitle">📍 فروع عصير مكة في مصر</h2>
+          <p data-i18n="branchesSub">الإسكندرية · القاهرة والجيزة · الدلتا · الساحل الشمالي — لكل فرع أسعاره الخاصة ورقم واتساب مباشر</p>
         </div>
-        <button type="button" class="mini-btn green" id="nearestBranchBtn2">🧭 تحديد أقرب فرع بالـ GPS</button>
+        <button type="button" class="mini-btn green" id="nearestBranchBtn2" data-i18n="gpsBtn">🧭 تحديد أقرب فرع بالـ GPS</button>
       </div>
       <div class="zone-filter-pills" id="branchesSectionZones"></div>
       <div class="branches-grid" id="branchesGrid"></div>
@@ -178,14 +206,14 @@
       <div class="footer-brand">
         <img src="assets/logo.webp" alt="شعار عصير مكة">
         <div>
-          <strong style="font-size:17px;color:#fff;display:block">عصير مكة — Makka Juice Alexandria</strong>
-          <span style="font-size:13px;color:rgba(255,255,255,0.75)">الخط الساخن الموحد: <b dir="ltr">17370</b> · جميع الحقوق محفوظة © 2026</span>
+          <strong style="font-size:17px;color:#fff;display:block">عصير مكة — Makka Juice Egypt</strong>
+          <span style="font-size:13px;color:rgba(255,255,255,0.75)">الخط الساخن الموحد: <b dir="ltr">17370</b> · <span id="footerCloudStatus">جاهز للربط السحابي Supabase</span> · © 2026</span>
         </div>
       </div>
       <div class="footer-links">
-        <a href="https://www.facebook.com/Makka.Juice" target="_blank" rel="noopener">صفحة فيسبوك الرسمية</a>
-        <a href="#branchesSection">الفروع والعناوين</a>
-        <a href="dashboard.html">👑 لوحة تحكم المالك</a>
+        <a href="https://www.facebook.com/Makka.Juice" target="_blank" rel="noopener">Facebook</a>
+        <a href="#branchesSection" data-i18n="navBranches">الفروع</a>
+        <a href="dashboard.html" data-i18n="ownerPanel">👑 لوحة المالك</a>
       </div>
     </div>
   </footer>
@@ -199,15 +227,16 @@
         <div style="font-size:11.5px;opacity:0.82;font-weight:600" id="fcbBranchHint">سلة فرع سموحة 1</div>
       </div>
     </div>
-    <span class="fcb-cta">إتمام الطلب ←</span>
+    <span class="fcb-cta" data-i18n="checkoutCta">إتمام الطلب ←</span>
   </div>
 
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-bottom-nav" aria-label="التنقل السريع">
-    <a href="#top"><span class="ic">🏠</span>الرئيسية</a>
-    <a href="#menuSection"><span class="ic">🧃</span>المنيو</a>
-    <button type="button" id="mobileBranchBtn"><span class="ic">📍</span>الفروع</button>
-    <a class="nav-wa" id="mobileWaBtn" target="_blank" rel="noopener" href="#"><span class="ic">💬</span>واتساب</a>
+    <a href="#top"><span class="ic">🏠</span><span data-i18n="navHome">الرئيسية</span></a>
+    <a href="#menuSection"><span class="ic">🧃</span><span data-i18n="navMenu">المنيو</span></a>
+    <button type="button" id="mobileBranchBtn"><span class="ic">📍</span><span data-i18n="navBranches">الفروع</span></button>
+    <button type="button" id="mobileLoyaltyBtn"><span class="ic">🏆</span><span data-i18n="navLoyalty">نقاطي</span></button>
+    <a class="nav-wa" id="mobileWaBtn" target="_blank" rel="noopener" href="#"><span class="ic">💬</span><span data-i18n="navWa">واتساب</span></a>
   </nav>
 </div>
 
@@ -224,7 +253,7 @@
       </div>
       <div class="pm-ingredients-card" id="pmIngredientsCard">
         <div class="pm-ing-head">
-          <span>🌿 مكونات المنتج</span>
+          <span data-i18n="ingredientsHead">🌿 مكونات المنتج</span>
           <span class="pm-cat-badge" id="pmCatBadge"></span>
         </div>
         <p class="pm-ing-desc" id="pmDesc"></p>
@@ -232,21 +261,21 @@
       </div>
       <div>
         <div class="opt-group-title">
-          <span>اختر الحجم</span>
-          <span style="color:var(--brand-green-700)">إجباري</span>
+          <span data-i18n="chooseSize">اختر الحجم</span>
+          <span style="color:var(--brand-green-700)" data-i18n="required">إجباري</span>
         </div>
         <div class="size-options-grid" id="pmSizes"></div>
       </div>
       <div id="pmAddonsWrap">
         <div class="opt-group-title">
-          <span>إضافات لذيذة (اختياري)</span>
-          <span style="color:var(--ink-400)">اختر ما تحب</span>
+          <span data-i18n="addonsTitle">إضافات لذيذة (اختياري)</span>
+          <span style="color:var(--ink-400)" data-i18n="addonsSub">اختر ما تحب</span>
         </div>
         <div class="addons-grid" id="pmAddons"></div>
       </div>
       <div class="form-field">
-        <label for="pmNotes">ملاحظات خاصة (اختياري)</label>
-        <input type="text" id="pmNotes" placeholder="مثال: سكر خفيف، ثلج زيادة، بدون قشطة...">
+        <label for="pmNotes" data-i18n="notesLabel">ملاحظات خاصة (اختياري)</label>
+        <input type="text" id="pmNotes" data-i18n-ph="notesPh" placeholder="مثال: سكر خفيف، ثلج زيادة، بدون قشطة...">
       </div>
     </div>
     <div class="modal-footer">
@@ -256,7 +285,7 @@
         <button type="button" id="pmQtyInc">+</button>
       </div>
       <button type="button" class="btn-primary" id="pmAddBtn" style="flex:1">
-        إضافة للسلة · <span id="pmLineTotal">0 ج.م</span>
+        <span data-i18n="addToCartBtn">إضافة للسلة</span> · <span id="pmLineTotal">0 ج.م</span>
       </button>
     </div>
   </div>
@@ -266,17 +295,49 @@
 <div class="modal-backdrop" id="branchModal" role="dialog" aria-modal="true" aria-labelledby="bmTitle">
   <div class="modal-panel wide">
     <div class="modal-header">
-      <h3 id="bmTitle">📍 اختر أقرب فرع لك</h3>
+      <h3 id="bmTitle" data-i18n="branchModalTitle">📍 اختر أقرب فرع لك</h3>
       <button type="button" class="close-btn" data-close-modal="branchModal" aria-label="إغلاق">×</button>
     </div>
     <div class="modal-body">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input type="search" id="branchSearchInput" placeholder="ابحث باسم الفرع أو المنطقة (سموحة، العباسية، فيصل، الشيخ زايد، الساحل...)" style="flex:1;min-width:200px;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:var(--r-pill)">
-        <button type="button" class="btn-primary" id="modalNearestBtn" style="padding:10px 16px;font-size:13px">🧭 أقرب فرع إليّ</button>
+        <input type="search" id="branchSearchInput" data-i18n-ph="branchSearchPh" placeholder="ابحث باسم الفرع أو المنطقة (سموحة، العباسية، فيصل، الشيخ زايد، الساحل...)" style="flex:1;min-width:200px;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:var(--r-pill)">
+        <button type="button" class="btn-primary" id="modalNearestBtn" style="padding:10px 16px;font-size:13px" data-i18n="nearestBranch">🧭 أقرب فرع إليّ</button>
       </div>
       <div class="zone-filter-pills" id="branchModalZones"></div>
       <div id="branchModalList" class="branches-grid"></div>
     </div>
+  </div>
+</div>
+
+<!-- Loyalty Points & Wallet Modal -->
+<div class="modal-backdrop" id="loyaltyModal" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3 id="lmTitle" data-i18n="loyaltyBannerTitle">🏆 محفظة ولاء عصير مكة</h3>
+      <button type="button" class="close-btn" data-close-modal="loyaltyModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="loyalty-hero-card">
+        <div style="font-size:13px;opacity:0.9">اكسب 5% كاش باك تلقائياً على كل طلب برقم موبايلك!</div>
+        <div class="promo-input-row" style="margin-top:10px">
+          <input type="tel" id="loyaltyLookupPhone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right;background:#fff;color:#18231B;border-radius:var(--r-pill);padding:9px 14px;border:0;font-weight:800">
+          <button type="button" class="btn-primary" id="loyaltyLookupBtn" style="padding:9px 18px;font-size:13px">🔍 عرض رصيدي</button>
+        </div>
+      </div>
+      <div id="loyaltyResultBox"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Live Order Tracking Modal -->
+<div class="modal-backdrop" id="trackModal" role="dialog" aria-modal="true" aria-labelledby="tmTitle">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3 id="tmTitle" data-i18n="trackTitle">📦 تتبع حالة الطلب لحظياً</h3>
+      <button type="button" class="close-btn" data-close-modal="trackModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body" id="trackModalBody"></div>
+    <div class="modal-footer" id="trackModalFooter"></div>
   </div>
 </div>
 
@@ -302,12 +363,12 @@
   </div>
 </div>
 
-<!-- Slide-Over Cart & WhatsApp Checkout Drawer -->
+<!-- Slide-Over Cart & Smart Checkout Drawer -->
 <div class="drawer-backdrop" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
   <div class="drawer-panel">
     <div class="modal-header">
       <div>
-        <h3 id="cartDrawerTitle">🧺 سلة الطلبات</h3>
+        <h3 id="cartDrawerTitle" data-i18n="cartTitle">🧺 سلة الطلبات</h3>
         <span style="font-size:12.5px;color:var(--brand-green-700);font-weight:800" id="cartBranchSubtitle">فرع سموحة 1</span>
       </div>
       <button type="button" class="close-btn" id="closeCartBtn" aria-label="إغلاق السلة">×</button>
@@ -315,33 +376,62 @@
     <div class="modal-body" id="cartDrawerBody">
       <div class="cart-items-list" id="cartItemsList"></div>
 
+      <!-- Smart Upsell Combos & Quick Addons -->
+      <div id="smartUpsellWrap" style="display:none">
+        <div class="upsell-nudge" id="promoProgressNudge" style="display:none"></div>
+        <div class="upsell-box">
+          <div class="upsell-head" data-i18n="upsellTitle">✨ كمّل طلبك بطعم أحلى</div>
+          <div class="upsell-rail" id="smartUpsellRail"></div>
+        </div>
+        <div class="upsell-addons-wrap" id="smartAddonWrap">
+          <div class="upsell-head" data-i18n="upsellAddonsTitle">⚡ إضافات سريعة بنقرة واحدة</div>
+          <div class="upsell-addon-chips" id="smartAddonChips"></div>
+        </div>
+      </div>
+
       <div id="cartCheckoutFields">
         <div>
-          <div class="opt-group-title"><span>طريقة الاستلام</span></div>
+          <div class="opt-group-title"><span data-i18n="deliveryMethodTitle">طريقة الاستلام</span></div>
           <div class="seg-control">
-            <button type="button" class="seg-btn active" id="modeDeliveryBtn">🚚 توصيل للعنوان</button>
-            <button type="button" class="seg-btn" id="modePickupBtn">🏪 استلام من الفرع</button>
+            <button type="button" class="seg-btn active" id="modeDeliveryBtn" data-i18n="modeDelivery">🚚 توصيل للعنوان</button>
+            <button type="button" class="seg-btn" id="modePickupBtn" data-i18n="modePickup">🏪 استلام من الفرع</button>
           </div>
         </div>
 
         <div class="form-field" style="margin-top:12px">
-          <label for="custName">الاسم</label>
-          <input type="text" id="custName" placeholder="اكتب اسمك">
+          <label for="custName" data-i18n="nameLabel">الاسم</label>
+          <input type="text" id="custName" data-i18n-ph="namePh" placeholder="اكتب اسمك">
         </div>
         <div class="form-field" style="margin-top:10px">
-          <label for="custPhone">رقم الموبايل</label>
+          <label for="custPhone" data-i18n="phoneLabel">رقم الموبايل (لحفظ نقاط الكاش باك)</label>
           <input type="tel" id="custPhone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right">
         </div>
+
+        <!-- Inline Loyalty Wallet Box inside Checkout -->
+        <div class="checkout-loyalty-box" id="checkoutLoyaltyBox" style="display:none"></div>
+
         <div class="form-field" id="custAddressWrap" style="margin-top:10px">
-          <label for="custAddress">عنوان التوصيل بالتفصيل</label>
-          <textarea id="custAddress" rows="2" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة..."></textarea>
+          <label for="custAddress" data-i18n="addressLabel">عنوان التوصيل بالتفصيل</label>
+          <textarea id="custAddress" rows="2" data-i18n-ph="addressPh" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة..."></textarea>
+        </div>
+
+        <!-- Payment Method Selector (Cash / InstaPay / E-Wallet / Card-Paymob) -->
+        <div style="margin-top:12px">
+          <div class="opt-group-title"><span data-i18n="paymentTitle">طريقة الدفع</span></div>
+          <div class="payment-grid" id="paymentMethodGrid">
+            <button type="button" class="pay-opt-btn active" data-pay="cash" data-i18n="payCash">💵 عند الاستلام</button>
+            <button type="button" class="pay-opt-btn" data-pay="instapay" data-i18n="payInstapay">⚡ إنستا باي</button>
+            <button type="button" class="pay-opt-btn" data-pay="wallet" data-i18n="payWallet">📱 محفظة إلكترونية</button>
+            <button type="button" class="pay-opt-btn" data-pay="card" data-i18n="payCard">💳 كارت / Paymob</button>
+          </div>
+          <div class="payment-details-box" id="paymentDetailsBox" style="display:none"></div>
         </div>
 
         <div class="form-field" style="margin-top:10px">
-          <label for="promoCodeInput">كود الخصم (اختياري)</label>
+          <label for="promoCodeInput" data-i18n="promoLabel">كود الخصم (اختياري)</label>
           <div class="promo-input-row">
             <input type="text" id="promoCodeInput" placeholder="مثال: MAKKA10">
-            <button type="button" class="mini-btn green" id="applyPromoBtn">تطبيق</button>
+            <button type="button" class="mini-btn green" id="applyPromoBtn" data-i18n="applyBtn">تطبيق</button>
           </div>
           <small id="promoFeedback" style="font-size:12px;font-weight:700"></small>
         </div>
@@ -350,16 +440,20 @@
       </div>
     </div>
     <div class="modal-footer" id="cartDrawerFooter">
-      <button type="button" class="mini-btn" id="clearCartBtn">🗑️ إفراغ</button>
-      <button type="button" class="btn-wa" id="submitOrderWaBtn" style="flex:1">
-        💬 إرسال الطلب عبر واتساب الفرع
+      <button type="button" class="mini-btn" id="clearCartBtn" data-i18n="clearCart">🗑️ إفراغ</button>
+      <button type="button" class="btn-wa" id="submitOrderWaBtn" style="flex:1" data-i18n="sendOrderWa">
+        💬 تأكيد وإرسال الطلب
       </button>
     </div>
   </div>
 </div>
 
-<script src="menu-config.js?v=2026.3"></script>
-<script src="js/store.js?v=2026.3"></script>
-<script src="js/menu-app.js?v=2026.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js?v=2026.4"></script>
+<script src="menu-config.js?v=2026.4"></script>
+<script src="js/supabase-client.js?v=2026.4"></script>
+<script src="js/i18n.js?v=2026.4"></script>
+<script src="js/store.js?v=2026.4"></script>
+<script src="js/menu-app.js?v=2026.4"></script>
 </body>
 </html>

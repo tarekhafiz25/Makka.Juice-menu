@@ -544,3 +544,146 @@ table.data-table tbody tr:hover {
   .dash-main { padding: 0; }
   .panel-card { border: 0; box-shadow: none; padding: 0; }
 }
+
+/* ===== KDS Cashier Board, Role/Cloud Pills & Supabase Setup ===== */
+.sidebar-status-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cloud-pill, .role-switch-pill {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: all 0.2s;
+}
+.cloud-pill.offline {
+  background: rgba(240, 130, 34, 0.18);
+  color: #FFD39E;
+  border-color: rgba(240, 130, 34, 0.45);
+}
+.cloud-pill.connected {
+  background: rgba(37, 211, 102, 0.2);
+  color: #B9FFD3;
+  border-color: rgba(37, 211, 102, 0.5);
+}
+.role-switch-pill {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+.role-switch-pill:hover, .cloud-pill:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.kds-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+.kds-col {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 320px;
+}
+.kds-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 900;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--border-strong);
+}
+.kds-col.new .kds-col-head { color: var(--danger); border-color: var(--danger); }
+.kds-col.preparing .kds-col-head { color: var(--mango-600); border-color: var(--mango-500); }
+.kds-col.out_for_delivery .kds-col-head { color: var(--info); border-color: var(--info); }
+.kds-col.completed .kds-col-head { color: var(--brand-green-800); border-color: var(--brand-green-600); }
+
+.kds-card {
+  background: #fff;
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: var(--shadow-xs);
+}
+.kds-col.new .kds-card {
+  border-color: var(--danger);
+  box-shadow: 0 4px 14px rgba(214, 57, 57, 0.12);
+}
+.kds-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.kds-items {
+  background: var(--bg-canvas);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.kds-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.status-select.out_for_delivery {
+  background: var(--info-bg);
+  color: var(--info);
+  border-color: var(--info);
+}
+
+.cloud-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.cloud-step-box {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 13px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.cloud-step-box strong {
+  display: block;
+  font-size: 14px;
+  color: var(--brand-green-900);
+  margin-bottom: 4px;
+}
+.inactive-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--mango-50);
+  border: 1px solid var(--mango-100);
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 1180px) {
+  .kds-board { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 680px) {
+  .kds-board { grid-template-columns: 1fr; }
+}
+

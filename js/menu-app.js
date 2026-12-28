@@ -1,10 +1,16 @@
 /**
- * Makka Juice Alexandria — Customer Menu Controller
- * Handles branch switching, GPS nearest branch, dynamic per-branch pricing & stock,
- * product customization with toppings, promo codes, cart drawer, and WhatsApp order dispatch.
+ * Makka Juice — World-Class Customer Menu Controller
+ * Features:
+ * 1. Supabase Realtime Cloud Sync (live prices, stock, orders, loyalty)
+ * 2. PWA Installable Mobile App + Web Push / Browser Notifications
+ * 3. Loyalty Points & Cashback Wallet (by mobile phone)
+ * 4. Smart Upsell Combos & 1-Tap Extra Toppings + Promo Progress Nudge
+ * 5. Electronic Payments (Cash / InstaPay / E-Wallet / Card-Paymob)
+ * 6. Live Order Status Tracker + Full Bilingual AR / EN Toggle
  */
 (function () {
   const Store = window.MakkaStore;
+  const I18n = window.MakkaI18n;
   const SWEET_CATS = new Set(['kunafa', 'boxes', 'desserts', 'hot-desserts', 'icecream']);
 
   let config = Store.getConfig();
@@ -16,8 +22,14 @@
   let activeSectionZone = 'all';
   let activeModalZone = 'all';
   let deliveryMode = 'delivery';
+  let paymentMethod = 'cash';
+  let paymentRef = '';
   let appliedPromo = null;
-  let userDistances = {}; // branchId -> km
+  let redeemLoyalty = false;
+  let checkoutCustomer = null;
+  let userDistances = {};
+  let deferredInstallPrompt = null;
+  let trackedOrderId = Store.getLastOrderId();
 
   // Product modal state
   let modalItem = null;
@@ -25,23 +37,18 @@
   let modalSelectedAddons = new Set();
   let modalQty = 1;
 
-  // DOM refs
   const $ = (id) => document.getElementById(id);
+  const ASSET_VER = '2026.4';
 
-  function getTierMeta(tierId) {
-    if (!menuData || !menuData.priceTiers) return { name: 'أسعار الإسكندرية', short: 'الإسكندرية' };
-    return menuData.priceTiers.find(t => t.id === tierId) || menuData.priceTiers[0];
+  function imgSrc(p) {
+    if (!p) return '';
+    return p.includes('?') ? p : (p + '?v=' + ASSET_VER);
   }
 
   function formatMoney(n) {
     const val = Number(n) || 0;
-    return (Number.isInteger(val) ? val : val.toFixed(1)) + ' ج.م';
-  }
-
-  const ASSET_VER = '2026.3';
-  function imgSrc(p) {
-    if (!p) return '';
-    return p.includes('?') ? p : (p + '?v=' + ASSET_VER);
+    const num = Number.isInteger(val) ? val : val.toFixed(1);
+    return `${num} ${I18n.t('currency')}`;
   }
 
   function escapeHtml(s) {
@@ -50,6 +57,104 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function getTierMeta(tierId) {
+    if (!menuData || !menuData.priceTiers) return { name: 'أسعار الإسكندرية', short: 'الإسكندرية', badge: 'أسعار الإسكندرية' };
+    return menuData.priceTiers.find(t => t.id === tierId) || menuData.priceTiers[0];
+  }
+
+  // ===== PWA Registration & Notifications =====
+  function setupPwa() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const dismissed = localStorage.getItem('makka_pwa_dismissed') === '1';
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const strip = $('pwaInstallStrip');
+    if (strip && (dismissed || isStandalone)) strip.style.display = 'none';
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (strip && !dismissed) strip.style.display = 'flex';
+    });
+
+    if ($('pwaInstallBtn')) {
+      $('pwaInstallBtn').onclick = async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const res = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (res && res.outcome === 'accepted') {
+            Store.toast(I18n.getLang() === 'en' ? 'Makka Juice app installed!' : 'تم تثبيت تطبيق عصير مكة على جهازك 🎉', 'success');
+            if (strip) strip.style.display = 'none';
+          }
+        } else {
+          const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+          Store.toast(
+            isIos
+              ? 'على آيفون: اضغط زر المشاركة ⬆️ بالأسفل ثم اختر "إضافة إلى الشاشة الرئيسية"'
+              : 'افتح قائمة المتصفح (⋮) واختر "تثبيت التطبيق / Add to Home Screen"',
+            'success'
+          );
+        }
+      };
+    }
+
+    if ($('pwaNotifyBtn')) {
+      $('pwaNotifyBtn').onclick = async () => {
+        if (!('Notification' in window)) {
+          Store.toast('المتصفح لا يدعم الإشعارات', 'warning');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          Store.toast('تم تفعيل إشعارات عروض عصير مكة وحالة الطلب 🔔', 'success');
+          try {
+            new Notification('عصير مكة 🧃', {
+              body: 'أهلاً بك! ستصلك إشعارات فورية بحالة طلباتك وأقوى العروض.',
+              icon: 'assets/icon-192.png'
+            });
+          } catch (e) {}
+        } else {
+          Store.toast('تم رفض إذن الإشعارات من المتصفح', 'warning');
+        }
+      };
+    }
+
+    if ($('pwaDismissBtn')) {
+      $('pwaDismissBtn').onclick = () => {
+        localStorage.setItem('makka_pwa_dismissed', '1');
+        if (strip) strip.style.display = 'none';
+      };
+    }
+  }
+
+  function pushLocalNotification(title, body) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification(title, { body, icon: 'assets/icon-192.png' });
+      } catch (e) {}
+    }
+  }
+
+  // ===== Language Switcher (AR / EN) =====
+  function syncLanguageUI() {
+    I18n.applyDomLang();
+    const isEn = I18n.getLang() === 'en';
+    if ($('langToggleBtn')) $('langToggleBtn').textContent = isEn ? 'عربي' : 'EN';
+    if (currentBranch) {
+      updateBranchUI();
+      renderPromos();
+      renderFeatured();
+      renderCategoryRail();
+      renderMenu();
+      renderSectionBranches();
+      renderCart();
+      updateTrackBadges();
+    }
   }
 
   // ===== Branch Selection & Rendering =====
@@ -72,8 +177,6 @@
     if ($('promoFeedback')) $('promoFeedback').textContent = '';
 
     try { localStorage.setItem(Store.KEYS.SELECTED_BRANCH, branch.id); } catch (e) {}
-
-    // Update URL query cleanly without reload
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('branch', branch.id);
@@ -89,8 +192,12 @@
     renderCart();
 
     if (shouldToast) {
-      const tier = getTierMeta(branch.priceTier);
-      Store.toast(`تم التبديل إلى فرع ${branch.name} (${tier.short})`, 'success');
+      Store.toast(
+        I18n.getLang() === 'en'
+          ? `Switched to ${I18n.branchName(branch)}`
+          : `تم التبديل إلى فرع ${branch.name}`,
+        'success'
+      );
     }
   }
 
@@ -98,34 +205,38 @@
     const b = currentBranch;
     const tier = getTierMeta(b.priceTier);
     const st = Store.getBranchStatus(b);
+    const bDisplay = I18n.branchName(b);
     const waHref = Store.buildWaUrl(b.whatsapp, `مرحباً عصير مكة — فرع ${b.name} 🧃\nأريد الاستفسار عن المنيو والطلب.`);
 
-    $('navBranchName').textContent = 'فرع ' + b.name;
-    $('navTierTag').textContent = tier.short;
+    $('navBranchName').textContent = I18n.t('branchPrefix') + bDisplay;
+    $('navTierTag').textContent = I18n.getLang() === 'en' ? (b.priceTier === 'sahel' ? 'North Coast' : 'Standard') : tier.short;
     $('navTierTag').className = 'branch-tier-tag' + (b.priceTier === 'sahel' ? ' sahel' : '');
     $('navBranchDot').style.background = st.open ? 'var(--brand-green-500)' : 'var(--danger)';
 
-    $('heroBranchTitle').textContent = 'فرع ' + b.name + (b.zone ? ' — ' + b.zone : '');
+    $('heroBranchTitle').textContent = I18n.t('branchPrefix') + bDisplay + (b.zone ? ' — ' + I18n.zoneName(b.zone) : '');
     $('heroBranchStatus').className = 'status-pill ' + st.cls;
-    $('heroBranchStatus').textContent = st.text;
+    $('heroBranchStatus').textContent = I18n.getLang() === 'en'
+      ? (b.is24h ? I18n.t('open24h') : (st.open ? I18n.t('openNow') : I18n.t('closedNow')))
+      : st.text;
     $('heroBranchAddr').textContent = b.address || '';
-    $('heroPriceTierLabel').textContent = '🏷️ ' + tier.badge;
+    $('heroPriceTierLabel').textContent = '🏷️ ' + (I18n.getLang() === 'en' ? (b.priceTier === 'sahel' ? 'North Coast Prices' : 'Branch Prices') : tier.badge);
     $('heroDeliveryFee').textContent = typeof b.deliveryFee === 'number'
-      ? `🚚 التوصيل: ${b.deliveryFee} ج.م`
-      : '🚚 التوصيل حسب المنطقة';
+      ? `${I18n.t('deliveryFeePrefix')} ${formatMoney(b.deliveryFee)}`
+      : I18n.t('deliveryByArea');
 
     $('heroWaNum').textContent = b.whatsapp || config.hotline;
     $('heroWaBtn').href = waHref;
     $('mobileWaBtn').href = waHref;
 
-    $('featuredBranchLabel').textContent = 'فرع ' + b.name;
-    $('menuActiveTierHint').textContent = `الأسعار المعروضة: ${tier.name} · واتساب الفرع: ${b.whatsapp}`;
-    $('cartBranchSubtitle').textContent = `فرع ${b.name} · واتساب ${b.whatsapp}`;
-    $('fcbBranchHint').textContent = 'سلة فرع ' + b.name;
+    $('featuredBranchLabel').textContent = I18n.t('branchPrefix') + bDisplay;
+    $('menuActiveTierHint').textContent = I18n.getLang() === 'en'
+      ? `WhatsApp: ${b.whatsapp}`
+      : `الأسعار المعروضة: ${tier.name} · واتساب الفرع: ${b.whatsapp}`;
+    $('cartBranchSubtitle').textContent = `${I18n.t('branchPrefix')}${bDisplay} · ${b.whatsapp}`;
+    $('fcbBranchHint').textContent = I18n.t('branchPrefix') + bDisplay;
 
-    // QR Modal content
     const directUrl = Store.getBranchDirectUrl(b.id);
-    $('qrBranchLabel').textContent = 'فرع ' + b.name;
+    $('qrBranchLabel').textContent = I18n.t('branchPrefix') + bDisplay;
     $('qrModalImg').src = Store.getQrUrl(directUrl, 320);
     $('qrUrlText').textContent = directUrl;
     $('openQrMapBtn').href = b.lat && b.lng
@@ -163,7 +274,7 @@
             <strong>🌿 ${escapeHtml(title)}</strong>
             ${text ? `<p>${escapeHtml(text)}</p>` : ''}
           </div>
-          <span class="branch-tier-tag">عرض الفرع</span>
+          <span class="branch-tier-tag">${I18n.getLang() === 'en' ? 'Branch Offer' : 'عرض الفرع'}</span>
         </div>
       `);
     });
@@ -176,7 +287,7 @@
         const code = btn.dataset.copyPromo;
         if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
         if ($('promoCodeInput')) $('promoCodeInput').value = code;
-        Store.toast(`تم نسخ كود الخصم ${code} — استخدمه في السلة!`, 'success');
+        Store.toast(I18n.getLang() === 'en' ? `Promo code ${code} copied!` : `تم نسخ كود الخصم ${code} — استخدمه في السلة!`, 'success');
       };
     });
   }
@@ -211,15 +322,15 @@
         <article class="featured-card">
           <div class="featured-img-wrap" data-open-item="${escapeHtml(item.id)}" style="cursor:pointer">
             <img src="${escapeHtml(imgSrc(item.image) || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
-            <span class="featured-tag">⭐ الأكثر طلباً</span>
+            <span class="featured-tag">${I18n.t('featuredBadge')}</span>
           </div>
           <div class="featured-body">
-            <span class="featured-cat">${cat.icon} ${escapeHtml(cat.name)}</span>
-            <h3 class="featured-title">${escapeHtml(item.name)}</h3>
+            <span class="featured-cat">${cat.icon} ${escapeHtml(I18n.catName(cat))}</span>
+            <h3 class="featured-title">${escapeHtml(I18n.itemName(item))}</h3>
             <div class="featured-foot">
-              <div class="price-start"><small>يبدأ من </small>${formatMoney(minPrice)}</div>
+              <div class="price-start"><small>${I18n.t('startsFrom')}</small>${formatMoney(minPrice)}</div>
               <button type="button" class="btn-add-quick" data-quick-add="${escapeHtml(item.id)}" data-size="${escapeHtml(firstSize)}" data-price="${minPrice}">
-                + أضف
+                ${I18n.t('addQuick')}
               </button>
             </div>
           </div>
@@ -237,14 +348,14 @@
     const totalCount = menuData.categories.reduce((acc, c) => acc + c.items.length, 0);
     let html = `
       <button type="button" class="cat-pill ${activeCategory === 'all' ? 'active' : ''}" data-cat="all">
-        <span>✨ الكل</span>
+        <span>${I18n.t('allCats')}</span>
         <span class="cnt">${totalCount}</span>
       </button>
     `;
     menuData.categories.forEach(cat => {
       html += `
         <button type="button" class="cat-pill ${activeCategory === cat.id ? 'active' : ''}" data-cat="${escapeHtml(cat.id)}">
-          <span>${cat.icon} ${escapeHtml(cat.name)}</span>
+          <span>${cat.icon} ${escapeHtml(I18n.catName(cat))}</span>
           <span class="cnt">${cat.items.length}</span>
         </button>
       `;
@@ -284,7 +395,11 @@
       if (activeQuickFilter === 'sweets' && !SWEET_CATS.has(cat.id)) return;
 
       const filtered = cat.items.filter(it => {
-        if (q && !it.name.toLowerCase().includes(q) && !cat.name.toLowerCase().includes(q)) return false;
+        if (q) {
+          const matchAr = it.name.toLowerCase().includes(q) || cat.name.toLowerCase().includes(q);
+          const matchEn = I18n.itemName(it).toLowerCase().includes(q) || I18n.catName(cat).toLowerCase().includes(q);
+          if (!matchAr && !matchEn) return false;
+        }
         if (activeQuickFilter === 'featured' && !it.featured) return false;
         if (activeQuickFilter === 'budget') {
           const pVals = Object.values(Store.getEffectiveItemPrices(it, currentBranch));
@@ -305,8 +420,8 @@
 
         const sizeChipsHtml = entries.map(([lbl, pr], idx) => `
           <button type="button" class="size-chip ${idx === 0 ? 'active' : ''}" data-select-size="${escapeHtml(lbl)}" data-price="${pr}">
-            <span>${escapeHtml(lbl)}</span>
-            <strong>${pr} ج</strong>
+            <span>${escapeHtml(I18n.sizeName(lbl))}</span>
+            <strong>${pr} ${I18n.t('currencyShort')}</strong>
           </button>
         `).join('');
 
@@ -315,23 +430,23 @@
             <div class="product-media" data-open-item="${escapeHtml(it.id)}">
               <img src="${escapeHtml(imgSrc(it.image) || fbImg)}" data-fb="${fbImg}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(it.name)}" loading="lazy" decoding="async">
               <div class="prod-badges">
-                ${it.featured ? '<span class="prod-badge-star">⭐ مميز</span>' : '<span></span>'}
-                ${!available ? '<span class="prod-badge-soldout">غير متوفر مؤقتاً</span>' : '<span class="prod-badge-info">👁️ المكونات</span>'}
+                ${it.featured ? `<span class="prod-badge-star">${I18n.t('featuredBadge')}</span>` : '<span></span>'}
+                ${!available ? `<span class="prod-badge-soldout">${I18n.t('soldOut')}</span>` : `<span class="prod-badge-info">${I18n.t('ingredientsBadge')}</span>`}
               </div>
             </div>
             <div class="product-body">
               <div class="product-title-row">
-                <h4 class="product-name" data-open-item="${escapeHtml(it.id)}" style="cursor:pointer">${escapeHtml(it.name)}</h4>
+                <h4 class="product-name" data-open-item="${escapeHtml(it.id)}" style="cursor:pointer">${escapeHtml(I18n.itemName(it))}</h4>
               </div>
               <div class="product-sizes">${sizeChipsHtml}</div>
               <div class="product-footer">
-                <div class="active-price-display" data-card-price>${formatMoney(defaultEntry[1])} <small>/ ${escapeHtml(defaultEntry[0])}</small></div>
+                <div class="active-price-display" data-card-price>${formatMoney(defaultEntry[1])} <small>/ ${escapeHtml(I18n.sizeName(defaultEntry[0]))}</small></div>
                 <div class="prod-cta-group">
                   <button type="button" class="btn-customize" data-open-item="${escapeHtml(it.id)}" ${!available ? 'disabled' : ''}>
-                    تخصيص
+                    ${I18n.t('customize')}
                   </button>
                   <button type="button" class="btn-add-quick" data-card-add="${escapeHtml(it.id)}" data-size="${escapeHtml(defaultEntry[0])}" data-price="${defaultEntry[1]}" ${!available ? 'disabled' : ''}>
-                    + أضف
+                    ${I18n.t('addQuick')}
                   </button>
                 </div>
               </div>
@@ -346,27 +461,26 @@
             <div class="cat-section-title">
               <span style="font-size:24px">${cat.icon}</span>
               <div>
-                <h3>${escapeHtml(cat.name)}</h3>
-                <span>${escapeHtml(cat.description || '')}</span>
+                <h3>${escapeHtml(I18n.catName(cat))}</h3>
+                <span>${escapeHtml(I18n.getLang() === 'en' ? '' : (cat.description || ''))}</span>
               </div>
             </div>
-            <span class="cat-count-badge">${filtered.length} صنف</span>
+            <span class="cat-count-badge">${filtered.length} ${I18n.t('itemsCountSuffix')}</span>
           </div>
           <div class="products-grid">${cardsHtml}</div>
         </div>
       `);
     });
 
-    $('menuResultCount').textContent = `عرض ${totalShown} صنف في فرع ${currentBranch.name}`;
+    $('menuResultCount').textContent = `${I18n.t('showingPrefix')} ${totalShown} ${I18n.t('itemsCountSuffix')} ${I18n.t('inBranch')} ${I18n.branchName(currentBranch)}`;
     container.innerHTML = sectionsHtml.length
       ? sectionsHtml.join('')
-      : `<div class="empty-state"><strong>لم نجد أصنافاً مطابقة لبحثك</strong><p>جرّب كلمة بحث أخرى أو اختر "الكل" من الأقسام.</p></div>`;
+      : `<div class="empty-state"><strong>${I18n.t('noResultsTitle')}</strong><p>${I18n.t('noResultsSub')}</p></div>`;
 
     bindItemActions(container);
   }
 
   function bindItemActions(root) {
-    // Size toggle on card
     root.querySelectorAll('.size-chip').forEach(chip => {
       chip.onclick = () => {
         const card = chip.closest('.product-card');
@@ -375,7 +489,7 @@
         const sz = chip.dataset.selectSize;
         const pr = Number(chip.dataset.price);
         const priceEl = card.querySelector('[data-card-price]');
-        if (priceEl) priceEl.innerHTML = `${formatMoney(pr)} <small>/ ${escapeHtml(sz)}</small>`;
+        if (priceEl) priceEl.innerHTML = `${formatMoney(pr)} <small>/ ${escapeHtml(I18n.sizeName(sz))}</small>`;
         const addBtn = card.querySelector('[data-card-add]');
         if (addBtn) {
           addBtn.dataset.size = sz;
@@ -384,7 +498,6 @@
       };
     });
 
-    // Quick add buttons
     root.querySelectorAll('[data-card-add], [data-quick-add]').forEach(btn => {
       btn.onclick = () => {
         const itemId = btn.dataset.cardAdd || btn.dataset.quickAdd;
@@ -404,13 +517,12 @@
       };
     });
 
-    // Open product customizer modal
     root.querySelectorAll('[data-open-item]').forEach(el => {
       el.onclick = () => {
         const found = findItemById(el.dataset.openItem);
         if (!found) return;
         if (!Store.isItemAvailable(currentBranch.id, found.item.id)) {
-          Store.toast('هذا الصنف غير متوفر مؤقتاً في هذا الفرع', 'warning');
+          Store.toast(I18n.t('soldOut'), 'warning');
           return;
         }
         openProductModal(found.item, found.cat);
@@ -427,29 +539,30 @@
     modalSelectedAddons = new Set();
     modalQty = 1;
 
-    $('pmTitle').textContent = item.name;
+    $('pmTitle').textContent = I18n.itemName(item);
     const pmImg = $('pmImg');
     pmImg.referrerPolicy = 'no-referrer';
     pmImg.onerror = () => { pmImg.onerror = null; pmImg.src = imgSrc(item.fallbackImage || cat.image); };
     pmImg.src = imgSrc(item.image || item.fallbackImage || cat.image);
     pmImg.alt = item.name;
 
-    $('pmCatBadge').textContent = `${cat.icon} ${cat.name}`;
-    $('pmDesc').textContent = item.description || cat.description || 'محضّر طازجاً يومياً في عصير مكة بمكونات طبيعية 100%.';
+    $('pmCatBadge').textContent = `${cat.icon} ${I18n.catName(cat)}`;
+    $('pmDesc').textContent = I18n.getLang() === 'en'
+      ? `Prepared fresh daily at Makka Juice using 100% natural ingredients.`
+      : (item.description || cat.description || 'محضّر طازجاً يومياً في عصير مكة بمكونات طبيعية 100%.');
     const ings = Array.isArray(item.ingredients) && item.ingredients.length
       ? item.ingredients
       : [item.name, 'مكونات طبيعية طازجة 100%'];
     $('pmIngredientsList').innerHTML = ings.map(ing =>
-      `<span class="pm-ing-pill">✓ ${escapeHtml(ing)}</span>`
+      `<span class="pm-ing-pill">✓ ${escapeHtml(I18n.getLang() === 'en' ? I18n.translateFoodName(ing) : ing)}</span>`
     ).join('');
 
     $('pmNotes').value = '';
     $('pmQtyVal').textContent = '1';
 
-    // Render sizes
     $('pmSizes').innerHTML = entries.map(([lbl, pr], i) => `
       <button type="button" class="size-opt-card ${i === 0 ? 'active' : ''}" data-pm-size="${escapeHtml(lbl)}" data-pm-price="${pr}">
-        <span>${escapeHtml(lbl)}</span>
+        <span>${escapeHtml(I18n.sizeName(lbl))}</span>
         <strong>${formatMoney(pr)}</strong>
       </button>
     `).join('');
@@ -463,7 +576,6 @@
       };
     });
 
-    // Render quick toppings (hide toppings if item itself is in addons)
     const addonsWrap = $('pmAddonsWrap');
     if (cat.id === 'addons' || !menuData.quickAddons || !menuData.quickAddons.length) {
       addonsWrap.style.display = 'none';
@@ -473,8 +585,8 @@
         const p = Store.getEffectiveAddonPrice(ad, currentBranch);
         return `
           <button type="button" class="addon-chip" data-addon-id="${escapeHtml(ad.id)}">
-            <span>${escapeHtml(ad.name)}</span>
-            <small>+${p} ج</small>
+            <span>${escapeHtml(I18n.getLang() === 'en' ? I18n.translateFoodName(ad.name) : ad.name)}</span>
+            <small>+${p} ${I18n.t('currencyShort')}</small>
           </button>
         `;
       }).join('');
@@ -508,6 +620,365 @@
     $('pmLineTotal').textContent = formatMoney(total);
   }
 
+  // ===== Smart Upsell Combos & Addons Engine =====
+  function renderSmartUpsells(cart, subtotal) {
+    const wrap = $('smartUpsellWrap');
+    if (!wrap || !menuData || !cart.length) {
+      if (wrap) wrap.style.display = 'none';
+      return;
+    }
+    wrap.style.display = 'block';
+
+    // 1. Promo Progress Nudge
+    const nudgeEl = $('promoProgressNudge');
+    const activePromo = (config.promos || []).find(p => p.active && (!p.branchId || p.branchId === 'all' || p.branchId === currentBranch.id) && p.minOrder > 0);
+    if (nudgeEl && activePromo && !appliedPromo && subtotal < activePromo.minOrder) {
+      const rem = activePromo.minOrder - subtotal;
+      nudgeEl.style.display = 'block';
+      nudgeEl.textContent = I18n.getLang() === 'en'
+        ? `🎯 Add ${rem} EGP more to unlock promo code ${activePromo.code}!`
+        : `🎯 باقي ${rem} ج.م فقط لتفعيل كود الخصم ${activePromo.code} (${activePromo.title})!`;
+    } else if (nudgeEl) {
+      nudgeEl.style.display = 'none';
+    }
+
+    // 2. Smart Complementary Item Recommendations
+    const cartIds = new Set(cart.map(c => c.itemId));
+    const hasDrinks = cart.some(c => !SWEET_CATS.has(c.categoryId) && c.categoryId !== 'addons');
+    const hasSweets = cart.some(c => SWEET_CATS.has(c.categoryId));
+
+    const preferredCats = hasDrinks && !hasSweets
+      ? ['kunafa', 'desserts', 'boxes']
+      : (hasSweets && !hasDrinks ? ['fresh', 'mixes', 'classics'] : ['kunafa', 'fresh', 'nuts']);
+
+    const picks = [];
+    preferredCats.forEach(cid => {
+      const cat = menuData.categories.find(c => c.id === cid);
+      if (!cat) return;
+      const cand = cat.items.find(it => !cartIds.has(it.id) && Store.isItemAvailable(currentBranch.id, it.id) && it.featured)
+                || cat.items.find(it => !cartIds.has(it.id) && Store.isItemAvailable(currentBranch.id, it.id));
+      if (cand) picks.push({ item: cand, cat });
+    });
+
+    const rail = $('smartUpsellRail');
+    if (rail) {
+      rail.innerHTML = picks.slice(0, 3).map(({ item, cat }) => {
+        const prices = Store.getEffectiveItemPrices(item, currentBranch);
+        const entries = Object.entries(prices);
+        const sz = entries[0] ? entries[0][0] : 'السعر';
+        const pr = entries[0] ? Number(entries[0][1]) : 0;
+        const fb = escapeHtml(imgSrc(item.fallbackImage || cat.image));
+        return `
+          <div class="upsell-card">
+            <img src="${escapeHtml(imgSrc(item.image) || fb)}" data-fb="${fb}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${escapeHtml(item.name)}">
+            <div class="u-name">${escapeHtml(I18n.itemName(item))}</div>
+            <div class="u-price">${formatMoney(pr)}</div>
+            <button type="button" data-upsell-add="${escapeHtml(item.id)}" data-size="${escapeHtml(sz)}" data-price="${pr}">${I18n.t('addQuick')}</button>
+          </div>
+        `;
+      }).join('');
+
+      rail.querySelectorAll('[data-upsell-add]').forEach(btn => {
+        btn.onclick = () => {
+          const found = findItemById(btn.dataset.upsellAdd);
+          if (!found) return;
+          addToCart({
+            itemId: found.item.id,
+            name: found.item.name,
+            categoryId: found.cat.id,
+            categoryName: found.cat.name,
+            size: btn.dataset.size,
+            unitPrice: Number(btn.dataset.price),
+            addons: [],
+            notes: '',
+            qty: 1
+          });
+        };
+      });
+    }
+
+    // 3. Quick 1-tap Addon Chips (Cream, Nuts, Ice Cream, Honey)
+    const chipsEl = $('smartAddonChips');
+    if (chipsEl && menuData.quickAddons && menuData.quickAddons.length) {
+      const topAddons = menuData.quickAddons.slice(0, 4);
+      chipsEl.innerHTML = topAddons.map(ad => {
+        const p = Store.getEffectiveAddonPrice(ad, currentBranch);
+        return `<button type="button" class="upsell-addon-btn" data-cart-addon="${escapeHtml(ad.id)}">+ ${escapeHtml(I18n.getLang() === 'en' ? I18n.translateFoodName(ad.name) : ad.name)} (${p} ${I18n.t('currencyShort')})</button>`;
+      }).join('');
+      chipsEl.querySelectorAll('[data-cart-addon]').forEach(btn => {
+        btn.onclick = () => {
+          const ad = menuData.quickAddons.find(a => a.id === btn.dataset.cartAddon);
+          if (!ad) return;
+          const p = Store.getEffectiveAddonPrice(ad, currentBranch);
+          addToCart({
+            itemId: 'addon-' + ad.id,
+            name: 'إضافة ' + ad.name,
+            categoryId: 'addons',
+            categoryName: 'الإضافات',
+            size: 'إضافة',
+            unitPrice: p,
+            addons: [],
+            notes: '',
+            qty: 1
+          });
+        };
+      });
+    }
+  }
+
+  // ===== Electronic Payment UI =====
+  function renderPaymentDetails() {
+    const box = $('paymentDetailsBox');
+    const grid = $('paymentMethodGrid');
+    if (!box || !grid) return;
+
+    grid.querySelectorAll('.pay-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.pay === paymentMethod);
+    });
+
+    const pCfg = config.payments || {};
+    const handle = (currentBranch && currentBranch.instapayHandle) || pCfg.instapayHandle || 'makkajuice@instapay';
+    const walletNum = (currentBranch && currentBranch.walletNumber) || pCfg.walletNumber || (currentBranch && currentBranch.whatsapp) || '01000783581';
+
+    if (paymentMethod === 'cash') {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+
+    box.style.display = 'flex';
+    if (paymentMethod === 'instapay') {
+      box.innerHTML = `
+        <div><strong>⚡ التحويل عبر إنستا باي (InstaPay):</strong></div>
+        <div class="pay-handle-row">
+          <span dir="ltr">${escapeHtml(handle)}</span>
+          <button type="button" class="mini-btn green" id="copyPayTargetBtn">${I18n.t('copyHandle')}</button>
+        </div>
+        <div class="form-field">
+          <label for="payRefInput">${I18n.t('paymentRefLabel')}</label>
+          <input type="text" id="payRefInput" value="${escapeHtml(paymentRef)}" placeholder="${escapeHtml(I18n.t('paymentRefPh'))}">
+        </div>
+      `;
+    } else if (paymentMethod === 'wallet') {
+      box.innerHTML = `
+        <div><strong>📱 التحويل عبر فودافون كاش / المحافظ الإلكترونية:</strong></div>
+        <div class="pay-handle-row">
+          <span dir="ltr">${escapeHtml(walletNum)}</span>
+          <button type="button" class="mini-btn green" id="copyPayTargetBtn">${I18n.t('copyHandle')}</button>
+        </div>
+        <div class="form-field">
+          <label for="payRefInput">${I18n.t('paymentRefLabel')}</label>
+          <input type="text" id="payRefInput" value="${escapeHtml(paymentRef)}" placeholder="${escapeHtml(I18n.t('paymentRefPh'))}">
+        </div>
+      `;
+    } else if (paymentMethod === 'card') {
+      const linkHtml = pCfg.paymobUrl
+        ? `<a class="btn-primary" href="${escapeHtml(pCfg.paymobUrl)}" target="_blank" rel="noopener" style="padding:8px 14px;font-size:12.5px">💳 ادفع الآن عبر Paymob / Apple Pay ↗</a>`
+        : `<div style="color:var(--brand-green-800);font-weight:700">💳 سيحضر المندوب ماكينة الدفع بالفيزا / الماستركارد مع الطلب، أو يمكنك إرفاق مرجع الدفع الإلكتروني أدناه.</div>`;
+      box.innerHTML = `
+        ${linkHtml}
+        <div class="form-field">
+          <label for="payRefInput">${I18n.t('paymentRefLabel')}</label>
+          <input type="text" id="payRefInput" value="${escapeHtml(paymentRef)}" placeholder="اختياري">
+        </div>
+      `;
+    }
+
+    const copyBtn = $('copyPayTargetBtn');
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        const val = paymentMethod === 'instapay' ? handle : walletNum;
+        if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+        Store.toast(`تم نسخ ${val}`, 'success');
+      };
+    }
+    const refIn = $('payRefInput');
+    if (refIn) refIn.oninput = (e) => { paymentRef = e.target.value || ''; };
+  }
+
+  // ===== Loyalty Wallet (Modal & Checkout Inline) =====
+  async function refreshCheckoutLoyalty() {
+    const box = $('checkoutLoyaltyBox');
+    if (!box) return;
+    const lCfg = config.loyalty || {};
+    if (lCfg.enabled === false) {
+      box.style.display = 'none';
+      return;
+    }
+    const phone = Store.normalizePhone($('custPhone') ? $('custPhone').value : '');
+    const cart = Store.getCart(currentBranch.id);
+    const { subtotal } = computeCartTotals(cart);
+    const earned = Store.calcEarnedPoints(subtotal);
+
+    if (!phone || phone.length < 10) {
+      checkoutCustomer = null;
+      redeemLoyalty = false;
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div style="font-weight:800;color:var(--brand-green-900)">
+          🏆 ${I18n.t('loyaltyEarnHint')} <strong style="color:var(--mango-600)">+${earned} ${I18n.t('pointsWord')}</strong> (${lCfg.cashbackPercent || 5}% كاش باك)
+        </div>
+        <div style="font-size:11.5px;color:var(--ink-500);margin-top:2px">أدخل رقم موبايلك بالأعلى لحفظ النقاط واستخدام رصيدك السابق.</div>
+      `;
+      return;
+    }
+
+    checkoutCustomer = await Store.lookupCustomerLive(phone);
+    const pts = checkoutCustomer ? (checkoutCustomer.points || 0) : 0;
+    const egpVal = Store.pointsToEgp(pts);
+    const minRedeem = lCfg.minRedeemEgp || 5;
+    const canRedeem = egpVal >= minRedeem;
+    if (!canRedeem) redeemLoyalty = false;
+
+    const tier = Store.getLoyaltyTier(checkoutCustomer ? checkoutCustomer.totalSpent : 0);
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <strong style="color:var(--brand-green-900)">🏆 رصيدك: ${pts} ${I18n.t('pointsWord')} (${formatMoney(egpVal)})</strong>
+        <span style="background:${tier.bg};color:${tier.color};padding:2px 9px;border-radius:999px;font-size:11px;font-weight:900">${I18n.getLang() === 'en' ? tier.nameEn : tier.name}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--brand-green-700);font-weight:700;margin-top:3px">
+        ⭐ ${I18n.t('loyaltyEarnHint')} +${earned} ${I18n.t('pointsWord')}
+      </div>
+      ${canRedeem ? `
+        <label class="loyalty-toggle-row" style="cursor:pointer">
+          <span>🎁 ${I18n.t('loyaltyUseCashback')} (-${formatMoney(Math.min(egpVal, subtotal))})</span>
+          <input type="checkbox" id="redeemLoyaltyCheck" ${redeemLoyalty ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--brand-green-700)">
+        </label>
+      ` : `<div style="font-size:11px;color:var(--ink-500);margin-top:3px">الحد الأدنى للاستبدال ${formatMoney(minRedeem)}</div>`}
+    `;
+
+    const chk = $('redeemLoyaltyCheck');
+    if (chk) {
+      chk.onchange = () => {
+        redeemLoyalty = chk.checked;
+        renderCartSummaryOnly();
+      };
+    }
+    renderCartSummaryOnly();
+  }
+
+  async function lookupLoyaltyInModal() {
+    const phone = Store.normalizePhone($('loyaltyLookupPhone').value);
+    const resBox = $('loyaltyResultBox');
+    if (!phone || phone.length < 10) {
+      Store.toast('أدخل رقم موبايل صحيح مكون من 11 رقم', 'warning');
+      return;
+    }
+    const cust = await Store.lookupCustomerLive(phone);
+    if (!cust) {
+      resBox.innerHTML = `
+        <div class="empty-state">
+          <strong>أهلاً بك في برنامج ولاء عصير مكة! 🎉</strong>
+          <p>لم نجد رصيداً مسجلاً لهذا الرقم بعد — اطلب أول أوردر واكتب رقمك <b>${escapeHtml(phone)}</b> في السلة لتبدأ فوراً في تجميع <b>5% كاش باك</b>!</p>
+        </div>
+      `;
+      return;
+    }
+    const tier = Store.getLoyaltyTier(cust.totalSpent);
+    const egp = Store.pointsToEgp(cust.points);
+    resBox.innerHTML = `
+      <div class="loyalty-wallet-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong style="font-size:17px">${escapeHtml(cust.name)}</strong>
+            <div style="font-size:12px;color:var(--ink-500)" dir="ltr">${escapeHtml(cust.phone)}</div>
+          </div>
+          <span style="background:${tier.bg};color:${tier.color};padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:900">${tier.name}</span>
+        </div>
+        <div class="loyalty-stats-grid">
+          <div class="loyalty-stat"><strong>${cust.points}</strong><span>نقطة متاحة</span></div>
+          <div class="loyalty-stat"><strong>${formatMoney(egp)}</strong><span>قيمة الكاش باك</span></div>
+          <div class="loyalty-stat"><strong>${cust.totalOrders}</strong><span>إجمالي الطلبات</span></div>
+        </div>
+        <button type="button" class="btn-primary" id="usePhoneInCartBtn" style="width:100%">استخدام هذا الرقم في السلة</button>
+      </div>
+    `;
+    $('usePhoneInCartBtn').onclick = () => {
+      if ($('custPhone')) $('custPhone').value = cust.phone;
+      if ($('custName') && !$('custName').value) $('custName').value = cust.name;
+      closeModal('loyaltyModal');
+      openCartDrawer();
+      refreshCheckoutLoyalty();
+    };
+  }
+
+  // ===== Live Order Tracking Modal =====
+  function updateTrackBadges() {
+    trackedOrderId = Store.getLastOrderId();
+    const ord = trackedOrderId ? Store.getOrderById(trackedOrderId) : null;
+    const show = !!(ord && ord.status !== 'cancelled');
+    if ($('heroTrackOrderBtn')) {
+      $('heroTrackOrderBtn').style.display = show ? 'inline-flex' : 'none';
+      if (show) $('heroTrackOrderBtn').textContent = `${I18n.t('trackOrderBtn')} (${ord.id})`;
+    }
+    if ($('openTrackTopBtn')) {
+      $('openTrackTopBtn').style.display = show ? 'inline-flex' : 'none';
+      if (show && $('topTrackOrderLabel')) $('topTrackOrderLabel').textContent = ord.id;
+    }
+  }
+
+  async function openTrackModal(orderId, waUrlOptional) {
+    const id = orderId || Store.getLastOrderId();
+    if (!id) {
+      Store.toast('لا يوجد طلب حالي لتتبعه', 'warning');
+      return;
+    }
+    trackedOrderId = id;
+    const ord = await Store.fetchOrderLive(id);
+    if (!ord) {
+      Store.toast('لم يتم العثور على الطلب', 'warning');
+      return;
+    }
+
+    const steps = [
+      { key: 'new', icon: '📥', label: I18n.t('stepNew') },
+      { key: 'preparing', icon: '🍹', label: I18n.t('stepPreparing') },
+      { key: 'out_for_delivery', icon: '🛵', label: I18n.t('stepDelivery') },
+      { key: 'completed', icon: '✅', label: I18n.t('stepCompleted') }
+    ];
+    const orderRank = { new: 0, confirmed: 0, preparing: 1, out_for_delivery: 2, completed: 3, cancelled: -1 };
+    const curRank = orderRank[ord.status] ?? 0;
+
+    const stepsHtml = steps.map((s, idx) => {
+      const cls = curRank < 0 ? '' : (idx < curRank ? 'done' : (idx === curRank ? 'current' : ''));
+      return `<div class="track-step ${cls}"><span class="t-ic">${s.icon}</span>${s.label}</div>`;
+    }).join('');
+
+    const itemsHtml = (ord.items || []).map(it =>
+      `<div class="summary-line"><span>${escapeHtml(it.name)} ${it.size ? `(${escapeHtml(it.size)})` : ''} ×${it.qty}</span><strong>${formatMoney((Number(it.price) || 0) * (Number(it.qty) || 1))}</strong></div>`
+    ).join('');
+
+    $('trackModalBody').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <strong style="font-size:18px;color:var(--brand-green-900)">طلب رقم ${escapeHtml(ord.id)}</strong>
+          <div style="font-size:12.5px;color:var(--ink-500)">📍 فرع ${escapeHtml(ord.branchName)} · ${new Date(ord.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+        <span class="status-pill ${ord.status === 'cancelled' ? 'closed' : 'open'}">${ord.status === 'cancelled' ? 'ملغي' : (steps[Math.max(0, curRank)].label)}</span>
+      </div>
+      <div class="track-steps">${stepsHtml}</div>
+      ${ord.loyaltyEarned ? `<div class="upsell-nudge" style="background:var(--brand-green-50);border-color:var(--brand-green-600);color:var(--brand-green-900)">⭐ مبروك! تمت إضافة <strong>+${ord.loyaltyEarned} نقطة كاش باك</strong> لمحفظة ولائك!</div>` : ''}
+      <div class="summary-box">
+        ${itemsHtml}
+        <div class="summary-line total"><span>${I18n.t('finalTotalLabel')}</span><span>${formatMoney(ord.total)}</span></div>
+      </div>
+      <div style="font-size:12px;color:var(--ink-500);text-align:center">يتم تحديث حالة طلبك تلقائياً لحظة بلحظة فور تغيّرها من شاشة الفرع ⚡</div>
+    `;
+
+    const waHref = waUrlOptional || Store.buildWaUrl(
+      (config.branches.find(b => b.id === ord.branchId) || currentBranch).whatsapp,
+      `مرحباً عصير مكة — بخصوص الطلب رقم ${ord.id}`
+    );
+    $('trackModalFooter').innerHTML = `
+      <button type="button" class="mini-btn" id="refreshTrackBtn">🔄 تحديث الحالة</button>
+      <a class="btn-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener" style="flex:1">💬 متابعة مع الفرع عبر واتساب</a>
+    `;
+    $('refreshTrackBtn').onclick = () => openTrackModal(id, waHref);
+
+    openModal('trackModal');
+  }
+
   // ===== Cart & Checkout =====
   function addToCart(entry) {
     const cart = Store.getCart(currentBranch.id);
@@ -523,7 +994,12 @@
 
     Store.saveCart(currentBranch.id, cart);
     renderCart();
-    Store.toast(`تمت إضافة "${entry.name}" إلى سلة فرع ${currentBranch.name}`, 'success');
+    Store.toast(
+      I18n.getLang() === 'en'
+        ? `Added "${I18n.translateFoodName(entry.name)}" to cart`
+        : `تمت إضافة "${entry.name}" إلى سلة فرع ${currentBranch.name}`,
+      'success'
+    );
   }
 
   function computeCartTotals(cart) {
@@ -546,14 +1022,36 @@
         : Math.min(subtotal, appliedPromo.value);
     }
 
-    const total = Math.max(0, subtotal + deliveryFee - discount);
-    return { count, subtotal, deliveryFee, discount, total };
+    let loyaltyRedeemed = 0;
+    if (redeemLoyalty && checkoutCustomer) {
+      const availEgp = Store.pointsToEgp(checkoutCustomer.points);
+      loyaltyRedeemed = Math.min(availEgp, Math.max(0, subtotal - discount));
+    }
+
+    const total = Math.max(0, subtotal + deliveryFee - discount - loyaltyRedeemed);
+    return { count, subtotal, deliveryFee, discount, loyaltyRedeemed, total };
+  }
+
+  function renderCartSummaryOnly() {
+    const cart = Store.getCart(currentBranch.id);
+    const { count, subtotal, deliveryFee, discount, loyaltyRedeemed, total } = computeCartTotals(cart);
+    $('navCartCount').textContent = count;
+    $('fcbCount').textContent = count;
+    $('fcbTotal').textContent = formatMoney(total);
+    if (!$('cartSummaryBox')) return;
+    $('cartSummaryBox').innerHTML = `
+      <div class="summary-line"><span>${I18n.t('subtotalLabel')} (${count})</span><strong>${formatMoney(subtotal)}</strong></div>
+      <div class="summary-line"><span>${deliveryMode === 'delivery' ? I18n.t('deliveryLabel') : I18n.t('modePickup')}</span><strong>${deliveryMode === 'delivery' ? formatMoney(deliveryFee) : I18n.t('pickupFree')}</strong></div>
+      ${discount > 0 ? `<div class="summary-line" style="color:var(--mango-600)"><span>${I18n.t('discountLabel')} (${escapeHtml(appliedPromo.code)})</span><strong>− ${formatMoney(discount)}</strong></div>` : ''}
+      ${loyaltyRedeemed > 0 ? `<div class="summary-line" style="color:var(--brand-green-700)"><span>🏆 ${I18n.t('loyaltyDiscountLabel')}</span><strong>− ${formatMoney(loyaltyRedeemed)}</strong></div>` : ''}
+      <div class="summary-line total"><span>${I18n.t('finalTotalLabel')}</span><span>${formatMoney(total)}</span></div>
+    `;
   }
 
   function renderCart() {
     if (!currentBranch) return;
     const cart = Store.getCart(currentBranch.id);
-    const { count, subtotal, deliveryFee, discount, total } = computeCartTotals(cart);
+    const { count, subtotal, total } = computeCartTotals(cart);
 
     $('navCartCount').textContent = count;
     $('fcbCount').textContent = count;
@@ -566,9 +1064,10 @@
 
     const listEl = $('cartItemsList');
     if (!cart.length) {
-      listEl.innerHTML = `<div class="empty-state"><strong>السلة فارغة حالياً</strong><p>أضف عصائرك وحلوياتك المفضلة من منيو فرع ${escapeHtml(currentBranch.name)}</p></div>`;
+      listEl.innerHTML = `<div class="empty-state"><strong>${I18n.t('cartEmptyTitle')}</strong><p>${I18n.t('cartEmptySub')} ${escapeHtml(I18n.branchName(currentBranch))}</p></div>`;
       $('cartCheckoutFields').style.display = 'none';
       $('cartDrawerFooter').style.display = 'none';
+      if ($('smartUpsellWrap')) $('smartUpsellWrap').style.display = 'none';
       return;
     }
 
@@ -579,14 +1078,14 @@
       const addonsSum = (it.addons || []).reduce((s, a) => s + Number(a.price || 0), 0);
       const lineTotal = (Number(it.unitPrice) + addonsSum) * Number(it.qty);
       const addonsStr = (it.addons || []).length
-        ? 'إضافات: ' + it.addons.map(a => `${a.name} (+${a.price} ج)`).join('، ')
+        ? (I18n.getLang() === 'en' ? 'Add-ons: ' : 'إضافات: ') + it.addons.map(a => `${a.name} (+${a.price})`).join('، ')
         : '';
       return `
         <div class="cart-row">
           <div class="cart-row-info">
-            <strong>${escapeHtml(it.name)} ${it.size ? `(${escapeHtml(it.size)})` : ''}</strong>
+            <strong>${escapeHtml(I18n.getLang() === 'en' ? I18n.translateFoodName(it.name) : it.name)} ${it.size ? `(${escapeHtml(I18n.sizeName(it.size))})` : ''}</strong>
             ${addonsStr ? `<div class="cart-row-sub">${escapeHtml(addonsStr)}</div>` : ''}
-            ${it.notes ? `<div class="cart-row-sub">ملاحظة: ${escapeHtml(it.notes)}</div>` : ''}
+            ${it.notes ? `<div class="cart-row-sub">${escapeHtml(it.notes)}</div>` : ''}
             <div class="cart-row-price">${formatMoney(lineTotal)}</div>
           </div>
           <div class="qty-stepper">
@@ -617,12 +1116,10 @@
       };
     });
 
-    $('cartSummaryBox').innerHTML = `
-      <div class="summary-line"><span>المجموع الفرعي (${count} صنف)</span><strong>${formatMoney(subtotal)}</strong></div>
-      <div class="summary-line"><span>${deliveryMode === 'delivery' ? 'رسوم التوصيل' : 'استلام من الفرع'}</span><strong>${deliveryMode === 'delivery' ? formatMoney(deliveryFee) : 'مجاناً'}</strong></div>
-      ${discount > 0 ? `<div class="summary-line" style="color:var(--mango-600)"><span>خصم (${escapeHtml(appliedPromo.code)})</span><strong>− ${formatMoney(discount)}</strong></div>` : ''}
-      <div class="summary-line total"><span>الإجمالي النهائي</span><span>${formatMoney(total)}</span></div>
-    `;
+    renderSmartUpsells(cart, subtotal);
+    renderPaymentDetails();
+    renderCartSummaryOnly();
+    refreshCheckoutLoyalty();
   }
 
   function applyPromoCode() {
@@ -665,20 +1162,26 @@
     const cart = Store.getCart(currentBranch.id);
     if (!cart.length) return;
     const custName = ($('custName').value || '').trim() || 'عميل عصير مكة';
-    const custPhone = ($('custPhone').value || '').trim();
+    const custPhone = Store.normalizePhone(($('custPhone').value || '').trim());
     const custAddress = ($('custAddress').value || '').trim();
 
     if (deliveryMode === 'delivery' && !custAddress) {
-      Store.toast('من فضلك أدخل عنوان التوصيل أولاً', 'warning');
+      Store.toast(I18n.getLang() === 'en' ? 'Please enter your delivery address first' : 'من فضلك أدخل عنوان التوصيل أولاً', 'warning');
       $('custAddress').focus();
       return;
     }
 
-    const { subtotal, deliveryFee, discount, total } = computeCartTotals(cart);
+    const { subtotal, deliveryFee, discount, loyaltyRedeemed, total } = computeCartTotals(cart);
+    const loyaltyResult = custPhone.length >= 10
+      ? Store.applyOrderLoyalty(custPhone, custName, currentBranch.id, subtotal, loyaltyRedeemed)
+      : { earned: 0 };
+
     const savedOrder = Store.recordOrder({
       branchId: currentBranch.id,
       branchName: currentBranch.name,
       mode: deliveryMode,
+      paymentMethod,
+      paymentRef: paymentRef.trim(),
       customerName: custName,
       customerPhone: custPhone,
       customerAddress: custAddress,
@@ -696,16 +1199,21 @@
       deliveryFee,
       discount,
       promoCode: appliedPromo ? appliedPromo.code : '',
+      loyaltyRedeemed,
+      loyaltyEarned: loyaltyResult.earned || 0,
       total
     });
 
+    const payAr = { cash: 'كاش عند الاستلام 💵', instapay: 'إنستا باي ⚡', wallet: 'محفظة إلكترونية 📱', card: 'بطاقة بنكية / Paymob 💳' };
     const lines = [
       `🧃 *طلب جديد — عصير مكة*`,
       `🔖 رقم الطلب: *${savedOrder.id}*`,
       `📍 الفرع: *${currentBranch.name}*`,
       `📦 طريقة الاستلام: *${deliveryMode === 'delivery' ? 'توصيل للمنزل 🚚' : 'استلام من الفرع 🏪'}*`,
-      `👤 الاسم: ${custName}`
+      `💳 طريقة الدفع: *${payAr[paymentMethod] || 'كاش'}*`
     ];
+    if (paymentRef.trim()) lines.push(`🧾 مرجع الدفع: ${paymentRef.trim()}`);
+    lines.push(`👤 الاسم: ${custName}`);
     if (custPhone) lines.push(`📱 الموبايل: ${custPhone}`);
     if (deliveryMode === 'delivery' && custAddress) lines.push(`🏠 العنوان: ${custAddress}`);
     lines.push('', '📋 *تفاصيل الطلب:*');
@@ -714,9 +1222,7 @@
       const addonsSum = (it.addons || []).reduce((s, a) => s + Number(a.price || 0), 0);
       const lineTotal = (Number(it.unitPrice) + addonsSum) * Number(it.qty);
       lines.push(`${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ''} × ${it.qty} = *${lineTotal} ج.م*`);
-      if (it.addons && it.addons.length) {
-        lines.push(`   ↳ إضافات: ${it.addons.map(a => a.name).join('، ')}`);
-      }
+      if (it.addons && it.addons.length) lines.push(`   ↳ إضافات: ${it.addons.map(a => a.name).join('، ')}`);
       if (it.notes) lines.push(`   ↳ ملاحظة: ${it.notes}`);
     });
 
@@ -724,18 +1230,24 @@
     lines.push(`💵 المجموع الفرعي: ${subtotal} ج.م`);
     if (deliveryMode === 'delivery') lines.push(`🚚 رسوم التوصيل: ${deliveryFee} ج.م`);
     if (discount > 0) lines.push(`🎁 خصم (${appliedPromo.code}): -${discount} ج.م`);
+    if (loyaltyRedeemed > 0) lines.push(`🏆 كاش باك نقاط الولاء: -${loyaltyRedeemed} ج.م`);
     lines.push(`✅ *الإجمالي المطلوب: ${total} ج.م*`);
+    if (loyaltyResult.earned > 0) lines.push(`⭐ نقاط الولاء المكتسبة: +${loyaltyResult.earned} نقطة`);
 
     const waUrl = Store.buildWaUrl(currentBranch.whatsapp, lines.join('\n'));
     Store.saveCart(currentBranch.id, []);
     appliedPromo = null;
+    redeemLoyalty = false;
+    paymentRef = '';
     renderCart();
     closeCartDrawer();
-    Store.toast(`تم تسجيل الطلب ${savedOrder.id} وتحويلك لواتساب فرع ${currentBranch.name}`, 'success');
+    updateTrackBadges();
+    Store.toast(`تم تسجيل الطلب ${savedOrder.id} بنجاح!`, 'success');
+    openTrackModal(savedOrder.id, waUrl);
     window.open(waUrl, '_blank', 'noopener');
   }
 
-  // ===== Branches Grid (Main Section & Modal) =====
+  // ===== Branches Grid & Zone Filters =====
   function getUniqueZones() {
     const counts = new Map();
     (config.branches || []).forEach(b => {
@@ -751,14 +1263,14 @@
     const total = (config.branches || []).length;
     let html = `
       <button type="button" class="zone-pill ${activeZone === 'all' ? 'active' : ''}" data-zone="all">
-        <span>🗺️ الكل</span>
+        <span>${I18n.t('allZones')}</span>
         <span class="zcnt">${total}</span>
       </button>
     `;
     zones.forEach(([zName, cnt]) => {
       html += `
         <button type="button" class="zone-pill ${activeZone === zName ? 'active' : ''}" data-zone="${escapeHtml(zName)}">
-          <span>${escapeHtml(zName)}</span>
+          <span>${escapeHtml(I18n.zoneName(zName))}</span>
           <span class="zcnt">${cnt}</span>
         </button>
       `;
@@ -793,12 +1305,13 @@
       if (zf !== 'all' && (b.zone || 'أخرى').trim() !== zf) return false;
       if (!q) return true;
       return b.name.toLowerCase().includes(q) ||
+             I18n.branchName(b).toLowerCase().includes(q) ||
              (b.address || '').toLowerCase().includes(q) ||
              (b.zone || '').toLowerCase().includes(q);
     });
 
     if (!list.length) {
-      targetEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><strong>لا توجد فروع مطابقة</strong><p>جرّب اختيار "الكل" أو البحث باسم منطقة أخرى.</p></div>`;
+      targetEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><strong>${I18n.t('noResultsTitle')}</strong><p>${I18n.t('noResultsSub')}</p></div>`;
       return;
     }
 
@@ -815,21 +1328,21 @@
         <div class="branch-card ${isSel ? 'selected' : ''}" data-pick-branch="${escapeHtml(b.id)}">
           <div class="branch-card-top">
             <div>
-              <h4>${escapeHtml(b.name)} ${isSel ? '✓' : ''}</h4>
-              <span style="font-size:12px;color:var(--ink-500);font-weight:700">${escapeHtml(b.zone || '')}${dist != null ? ` · يبعد ${dist.toFixed(1)} كم` : ''}</span>
+              <h4>${escapeHtml(I18n.branchName(b))} ${isSel ? '✓' : ''}</h4>
+              <span style="font-size:12px;color:var(--ink-500);font-weight:700">${escapeHtml(I18n.zoneName(b.zone || ''))}${dist != null ? ` · ${dist.toFixed(1)} km` : ''}</span>
             </div>
-            <span class="status-pill ${st.cls}">${st.open ? 'مفتوح' : 'مغلق'}</span>
+            <span class="status-pill ${st.cls}">${st.open ? I18n.t('openNow') : I18n.t('closedNow')}</span>
           </div>
           <p class="branch-card-addr">📍 ${escapeHtml(b.address || '')}</p>
           <div class="branch-card-meta">
-            <span class="branch-tier-tag ${b.priceTier === 'sahel' ? 'sahel' : ''}">🏷️ ${escapeHtml(tier.short)}</span>
+            <span class="branch-tier-tag ${b.priceTier === 'sahel' ? 'sahel' : ''}">🏷️ ${escapeHtml(I18n.getLang() === 'en' ? (b.priceTier === 'sahel' ? 'Sahel' : 'Standard') : tier.short)}</span>
             <span class="branch-card-wa">💬 ${escapeHtml(b.whatsapp)}</span>
-            ${typeof b.deliveryFee === 'number' ? `<span>🚚 ${b.deliveryFee} ج</span>` : ''}
+            ${typeof b.deliveryFee === 'number' ? `<span>🚚 ${b.deliveryFee} ${I18n.t('currencyShort')}</span>` : ''}
           </div>
           <div class="branch-card-actions">
-            <button type="button" class="mini-btn green" data-pick-branch="${escapeHtml(b.id)}">تصفح المنيو</button>
-            <a class="mini-btn" href="${escapeHtml(mapHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🗺️ الخريطة</a>
-            <button type="button" class="mini-btn" data-copy-branch-url="${escapeHtml(b.id)}" onclick="event.stopPropagation()">🔗 نسخ الرابط</button>
+            <button type="button" class="mini-btn green" data-pick-branch="${escapeHtml(b.id)}">${I18n.t('browseMenu')}</button>
+            <a class="mini-btn" href="${escapeHtml(mapHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${I18n.t('mapBtn')}</a>
+            <button type="button" class="mini-btn" data-copy-branch-url="${escapeHtml(b.id)}" onclick="event.stopPropagation()">${I18n.t('copyLink')}</button>
           </div>
         </div>
       `;
@@ -852,7 +1365,7 @@
         ev.stopPropagation();
         const url = Store.getBranchDirectUrl(btn.dataset.copyBranchUrl);
         if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-        Store.toast('تم نسخ الرابط المباشر للفرع!', 'success');
+        Store.toast(I18n.getLang() === 'en' ? 'Branch link copied!' : 'تم نسخ الرابط المباشر للفرع!', 'success');
       };
     });
   }
@@ -866,10 +1379,7 @@
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const withCoords = config.branches.filter(b => typeof b.lat === 'number' && typeof b.lng === 'number' && b.active !== false);
-        if (!withCoords.length) {
-          Store.toast('لا توجد إحداثيات مضافة للفروع بعد', 'warning');
-          return;
-        }
+        if (!withCoords.length) return;
         withCoords.forEach(b => {
           userDistances[b.id] = Store.distanceKm(pos.coords.latitude, pos.coords.longitude, b.lat, b.lng);
         });
@@ -879,46 +1389,48 @@
         Store.toast(`أقرب فرع لك هو فرع ${nearest.name} (${userDistances[nearest.id].toFixed(1)} كم)`, 'success');
         closeModal('branchModal');
       },
-      () => {
-        Store.toast('تعذّر الوصول لموقعك — يرجى اختيار الفرع يدوياً', 'warning');
-      },
+      () => Store.toast('تعذّر الوصول لموقعك — يرجى اختيار الفرع يدوياً', 'warning'),
       { timeout: 8000 }
     );
   }
 
   // ===== Modal & Drawer Helpers =====
-  function openModal(id) {
-    $(id).classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-  function closeModal(id) {
-    $(id).classList.remove('open');
-    document.body.style.overflow = '';
-  }
-  function openCartDrawer() {
-    renderCart();
-    $('cartDrawer').classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-  function closeCartDrawer() {
-    $('cartDrawer').classList.remove('open');
-    document.body.style.overflow = '';
-  }
+  function openModal(id) { $(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { $(id).classList.remove('open'); document.body.style.overflow = ''; }
+  function openCartDrawer() { renderCart(); $('cartDrawer').classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeCartDrawer() { $('cartDrawer').classList.remove('open'); document.body.style.overflow = ''; }
 
   // ===== Event Wiring =====
   function wireEvents() {
-    $('openBranchModalBtn').onclick = () => {
-      renderModalBranches();
-      openModal('branchModal');
+    $('langToggleBtn').onclick = () => {
+      I18n.toggleLang();
+      syncLanguageUI();
     };
+
+    $('openBranchModalBtn').onclick = () => { renderModalBranches(); openModal('branchModal'); };
     $('heroChangeBranchBtn').onclick = $('openBranchModalBtn').onclick;
     $('mobileBranchBtn').onclick = $('openBranchModalBtn').onclick;
-
     $('branchSearchInput').oninput = () => renderModalBranches();
 
     $('nearestBranchBtn').onclick = findNearestBranch;
     $('nearestBranchBtn2').onclick = findNearestBranch;
     $('modalNearestBtn').onclick = findNearestBranch;
+
+    // Loyalty modal
+    const openLoy = () => {
+      if ($('custPhone') && $('custPhone').value && !$('loyaltyLookupPhone').value) {
+        $('loyaltyLookupPhone').value = $('custPhone').value;
+      }
+      openModal('loyaltyModal');
+      if ($('loyaltyLookupPhone').value.length >= 10) lookupLoyaltyInModal();
+    };
+    if ($('openLoyaltyTopBtn')) $('openLoyaltyTopBtn').onclick = openLoy;
+    if ($('mobileLoyaltyBtn')) $('mobileLoyaltyBtn').onclick = openLoy;
+    $('loyaltyLookupBtn').onclick = lookupLoyaltyInModal;
+
+    // Live Order Tracking
+    if ($('heroTrackOrderBtn')) $('heroTrackOrderBtn').onclick = () => openTrackModal();
+    if ($('openTrackTopBtn')) $('openTrackTopBtn').onclick = () => openTrackModal();
 
     $('openQrModalBtn').onclick = () => openModal('qrModal');
     $('copyQrLinkBtn').onclick = () => {
@@ -934,10 +1446,27 @@
 
     $('modeDeliveryBtn').onclick = () => { deliveryMode = 'delivery'; renderCart(); };
     $('modePickupBtn').onclick = () => { deliveryMode = 'pickup'; renderCart(); };
+
+    // Electronic payment options
+    $('paymentMethodGrid').querySelectorAll('.pay-opt-btn').forEach(btn => {
+      btn.onclick = () => {
+        paymentMethod = btn.dataset.pay;
+        renderPaymentDetails();
+      };
+    });
+
+    // Live phone loyalty lookup while typing in checkout
+    let phoneTimer = null;
+    $('custPhone').oninput = () => {
+      clearTimeout(phoneTimer);
+      phoneTimer = setTimeout(refreshCheckoutLoyalty, 350);
+    };
+
     $('applyPromoBtn').onclick = applyPromoCode;
     $('clearCartBtn').onclick = () => {
       Store.saveCart(currentBranch.id, []);
       appliedPromo = null;
+      redeemLoyalty = false;
       renderCart();
       Store.toast('تم إفراغ السلة', 'success');
     };
@@ -965,7 +1494,6 @@
       closeModal('productModal');
     };
 
-    // Modal close buttons & backdrop click
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
       btn.onclick = () => closeModal(btn.dataset.closeModal);
     });
@@ -973,11 +1501,7 @@
       bd.onclick = (e) => { if (e.target === bd) closeModal(bd.id); };
     });
 
-    // Search & quick filters
-    $('menuSearchInput').oninput = (e) => {
-      searchQuery = e.target.value || '';
-      renderMenu();
-    };
+    $('menuSearchInput').oninput = (e) => { searchQuery = e.target.value || ''; renderMenu(); };
     $('quickFilters').querySelectorAll('.qfilter-btn').forEach(btn => {
       btn.onclick = () => {
         activeQuickFilter = btn.dataset.qf;
@@ -987,8 +1511,28 @@
       };
     });
 
-    // Live sync whenever Owner updates prices/branches/stock/offers in Dashboard!
-    Store.onSync(async () => {
+    // Live Sync (Supabase Realtime + Cross-Tab)
+    Store.onSync(async (ev) => {
+      if (ev && ev.type === 'cloud_status') {
+        const lbl = $('footerCloudStatus');
+        if (lbl) lbl.textContent = ev.status === 'connected' ? '☁️ متصل سحابياً بـ Supabase Realtime' : '💾 وضع محلي (جاهز لـ Supabase)';
+        return;
+      }
+      if (ev && ev.type === 'order_status_updated') {
+        const oid = (ev.payload && (ev.payload.id || ev.payload.orderId)) || '';
+        const st = (ev.payload && ev.payload.status) || '';
+        if (oid && oid === Store.getLastOrderId()) {
+          const stAr = { confirmed: 'تم تأكيد طلبك ✅', preparing: 'جاري تحضير طلبك الآن 🍹', out_for_delivery: 'طلبك خرج مع المندوب 🛵', completed: 'تم تسليم طلبك بالهنا والشفا 🎉' };
+          if (stAr[st]) {
+            Store.toast(`تحديث طلبك ${oid}: ${stAr[st]}`, 'success');
+            pushLocalNotification(`عصير مكة — طلب ${oid}`, stAr[st]);
+          }
+          if ($('trackModal').classList.contains('open')) openTrackModal(oid);
+          updateTrackBadges();
+        }
+        return;
+      }
+
       config = Store.getConfig();
       menuData = await Store.loadMenuData();
       const updatedBranch = config.branches.find(b => b.id === (currentBranch && currentBranch.id)) || config.branches[0];
@@ -996,16 +1540,26 @@
     });
   }
 
-  // ===== Bootstrap =====
   async function init() {
+    setupPwa();
     wireEvents();
+    I18n.applyDomLang();
+    if ($('langToggleBtn')) $('langToggleBtn').textContent = I18n.getLang() === 'en' ? 'عربي' : 'EN';
+
     try {
       menuData = await Store.loadMenuData();
       const initial = resolveInitialBranch();
       selectBranch(initial, false);
+      updateTrackBadges();
+
+      // Connect to Supabase Realtime asynchronously (zero blocking!)
+      Store.initCloud().then((ok) => {
+        const lbl = $('footerCloudStatus');
+        if (lbl) lbl.textContent = ok ? '☁️ متصل سحابياً بـ Supabase Realtime' : '💾 وضع محلي (جاهز لـ Supabase)';
+      });
     } catch (err) {
       console.error(err);
-      $('menuContainer').innerHTML = `<div class="empty-state"><strong>تعذّر تحميل بيانات المنيو</strong><p>تأكد من وجود الملف data/menu-data.json وحاول إعادة تحميل الصفحة.</p></div>`;
+      $('menuContainer').innerHTML = `<div class="empty-state"><strong>تعذّر تحميل بيانات المنيو</strong><p>حاول إعادة تحميل الصفحة.</p></div>`;
     }
   }
 
