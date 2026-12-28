@@ -845,9 +845,19 @@
 
     board.querySelectorAll('[data-kds-next]').forEach(btn => {
       btn.onclick = () => {
-        Store.updateOrderStatus(btn.dataset.kdsNext, btn.dataset.status);
+        const oid = btn.dataset.kdsNext;
+        const nextSt = btn.dataset.status;
+        Store.updateOrderStatus(oid, nextSt);
+        // Credit customer loyalty points into Supabase makka_customers strictly via authenticated Owner!
+        if (nextSt === 'completed') {
+          const ord = Store.getOrders().find(x => x.id === oid);
+          if (ord && ord.customerPhone && !ord.loyaltyCredited) {
+            Store.applyOrderLoyalty(ord.customerPhone, ord.customerName, ord.branchId, ord.subtotal, ord.loyaltyRedeemed || 0, true);
+            ord.loyaltyCredited = true;
+          }
+        }
         refreshAll();
-        Store.toast('تم نقل الطلب للمرحلة التالية وتحديث العميل لحظياً!', 'success');
+        Store.toast('تم نقل الطلب للمرحلة التالية وتحديث Supabase لحظياً!', 'success');
       };
     });
     board.querySelectorAll('[data-kds-print]').forEach(btn => {
@@ -929,6 +939,42 @@
     });
   }
 
+  // ===== OWNER GOOGLE AUTH GATE (Supabase OAuth — tarekhafiz25@gmail.com only) =====
+  function enforceOwnerAuthGate() {
+    const sb = window.MakkaSupabase;
+    const gate = $('ownerAuthGate');
+    const shell = $('dashAppShell');
+    const alertEl = $('authGateAlert');
+    const signInBtn = $('googleSignInGateBtn');
+    const signOutGateBtn = $('authGateSignOutBtn');
+    if (!gate || !shell || !sb) return false;
+
+    const isOwner = sb.isOwnerAuthenticated();
+    const isWrong = sb.isWrongAuthenticatedUser();
+    const email = sb.getUserEmail();
+
+    if (isOwner) {
+      gate.style.display = 'none';
+      shell.style.display = 'grid';
+      if ($('sidebarOwnerEmail')) $('sidebarOwnerEmail').textContent = '✅ ' + email;
+      return true;
+    }
+
+    gate.style.display = 'flex';
+    shell.style.display = 'none';
+    if (isWrong) {
+      alertEl.style.display = 'block';
+      alertEl.textContent = `❌ الحساب (${email}) غير مصرّح له بالدخول. يرجى تسجيل الخروج والدخول بحساب المالك: ${sb.OWNER_EMAIL}`;
+      if (signOutGateBtn) signOutGateBtn.style.display = 'inline-flex';
+      if (signInBtn) signInBtn.style.display = 'none';
+    } else {
+      alertEl.style.display = 'none';
+      if (signOutGateBtn) signOutGateBtn.style.display = 'none';
+      if (signInBtn) signInBtn.style.display = 'inline-flex';
+    }
+    return false;
+  }
+
   // ===== TAB CLOUD: SUPABASE SETUP & STATUS =====
   function updateCloudStatusUI() {
     const sb = window.MakkaSupabase;
@@ -942,18 +988,22 @@
     const panelBadge = $('cloudPanelStatusBadge');
     const msgEl = $('sbStatusMessage');
 
-    if (st.status === 'connected') {
-      if (badge) { badge.className = 'cloud-pill connected'; badge.textContent = '☁️ متصل بـ Supabase Realtime'; }
-      if (panelBadge) { panelBadge.className = 'status-pill open'; panelBadge.textContent = 'متصل سحابياً ⚡'; }
-      if (msgEl) { msgEl.style.color = 'var(--brand-green-800)'; msgEl.textContent = '✅ متصل بنجاح بقاعدة بيانات Supabase — كل الطلبات والأسعار والولاء تتزامن لحظياً!'; }
+    if (st.status === 'connected' && sb.isOwnerAuthenticated()) {
+      if (badge) { badge.className = 'cloud-pill connected'; badge.textContent = '☁️ Supabase Realtime (المالك)'; }
+      if (panelBadge) { panelBadge.className = 'status-pill open'; panelBadge.textContent = 'متصل بصلاحية المالك ⚡'; }
+      if (msgEl) { msgEl.style.color = 'var(--brand-green-800)'; msgEl.textContent = `✅ متصل بنجاح بحساب المالك (${sb.getUserEmail()}) — كل الطلبات والفروع والأسعار والمخزون والعملاء تتزامن لحظياً!`; }
+    } else if (st.status === 'connected') {
+      if (badge) { badge.className = 'cloud-pill offline'; badge.textContent = '🔐 سجّل دخول Google للمالك'; }
+      if (panelBadge) { panelBadge.className = 'status-pill paused'; panelBadge.textContent = 'بانتظار دخول المالك'; }
+      if (msgEl) { msgEl.style.color = 'var(--warning)'; msgEl.textContent = `سجّل الدخول بحساب Google (${sb.OWNER_EMAIL}) لتفعيل قراءة الطلبات والتعديل السحابي.`; }
     } else if (st.status === 'error') {
       if (badge) { badge.className = 'cloud-pill offline'; badge.textContent = '⚠️ خطأ اتصال Supabase'; }
       if (panelBadge) { panelBadge.className = 'status-pill closed'; panelBadge.textContent = 'خطأ في الاتصال'; }
-      if (msgEl) { msgEl.style.color = 'var(--danger)'; msgEl.textContent = '❌ ' + (st.error || 'تحقق من Project URL ومفتاح Anon وتشغيل schema.sql'); }
+      if (msgEl) { msgEl.style.color = 'var(--danger)'; msgEl.textContent = '❌ ' + (st.error || 'تعذّر الاتصال بـ Supabase'); }
     } else {
       if (badge) { badge.className = 'cloud-pill offline'; badge.textContent = '💾 وضع محلي — اربط Supabase'; }
-      if (panelBadge) { panelBadge.className = 'status-pill paused'; panelBadge.textContent = 'وضع محلي'; }
-      if (msgEl) { msgEl.style.color = 'var(--ink-500)'; msgEl.textContent = 'أدخل Project URL و Anon Key من Supabase لتفعيل المزامنة السحابية اللحظية.'; }
+      if (panelBadge) { panelBadge.className = 'status-pill paused'; panelBadge.textContent = 'غير متصل'; }
+      if (msgEl) { msgEl.style.color = 'var(--ink-500)'; msgEl.textContent = 'أدخل Project URL و Anon Public Key للاتصال.'; }
     }
   }
 
@@ -1243,12 +1293,42 @@
       bd.onclick = (e) => { if (e.target === bd) closeModal(bd.id); };
     });
 
-    // Live updates (Supabase Realtime + Cross-Tab) with Audio Chime on new orders!
+    // Google OAuth Sign-In / Sign-Out
+    if ($('googleSignInGateBtn')) {
+      $('googleSignInGateBtn').onclick = async () => {
+        $('googleSignInGateBtn').disabled = true;
+        const res = await window.MakkaSupabase.signInWithGoogle(window.location.origin + window.location.pathname);
+        if (!res.ok) {
+          $('googleSignInGateBtn').disabled = false;
+          if ($('authGateAlert')) {
+            $('authGateAlert').style.display = 'block';
+            $('authGateAlert').textContent = '❌ تعذّر بدء تسجيل الدخول بجوجل: ' + (res.error || '');
+          }
+        }
+      };
+    }
+    const doSignOut = async () => {
+      await window.MakkaSupabase.signOut();
+      enforceOwnerAuthGate();
+      Store.toast('تم تسجيل الخروج بنجاح', 'success');
+    };
+    if ($('authGateSignOutBtn')) $('authGateSignOutBtn').onclick = doSignOut;
+    if ($('sidebarSignOutBtn')) $('sidebarSignOutBtn').onclick = doSignOut;
+
+    // Live updates (Supabase Realtime + Auth State + Cross-Tab)
     Store.onSync(async (ev) => {
       if (ev && ev.type === 'cloud_status') {
         updateCloudStatusUI();
         return;
       }
+      if (ev && ev.type === 'auth_change') {
+        if (enforceOwnerAuthGate()) {
+          if (!menuData) menuData = await Store.loadMenuData();
+          refreshAll();
+        }
+        return;
+      }
+      if (!window.MakkaSupabase || !window.MakkaSupabase.isOwnerAuthenticated()) return;
       if (ev && ev.type === 'new_order') {
         const ord = ev.payload;
         const matchesRole = roleSession.role !== 'branch' || !ord || ord.branchId === roleSession.branchId;
@@ -1265,15 +1345,14 @@
   async function init() {
     wireEvents();
     try {
-      menuData = await Store.loadMenuData();
-      refreshAll();
-      Store.initCloud().then(() => {
-        updateCloudStatusUI();
+      await Store.initCloud();
+      if (enforceOwnerAuthGate()) {
+        menuData = await Store.loadMenuData();
         refreshAll();
-      });
+      }
     } catch (err) {
       console.error(err);
-      Store.toast('حدث خطأ أثناء تحميل بيانات المنيو', 'error');
+      enforceOwnerAuthGate();
     }
   }
 

@@ -12,11 +12,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css?v=2026.4">
-  <link rel="stylesheet" href="css/dashboard.css?v=2026.4">
+  <link rel="stylesheet" href="css/tokens.css?v=2026.6">
+  <link rel="stylesheet" href="css/dashboard.css?v=2026.6">
 </head>
 <body>
-<div class="dash-layout">
+
+<!-- Mandatory Supabase Google OAuth Gate for Owner (tarekhafiz25@gmail.com) -->
+<div class="owner-auth-gate" id="ownerAuthGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+  <div class="auth-gate-card">
+    <img class="auth-gate-logo" src="assets/logo.webp" alt="شعار عصير مكة">
+    <h1 id="authGateTitle">🔐 تسجيل دخول مالك عصير مكة</h1>
+    <p class="auth-gate-sub">لوحة المالك والطلبات محمية بسياسات أمان Supabase RLS — الدخول مسموح فقط بحساب Google الرسمي للمالك:</p>
+    <div class="auth-allowed-pill" dir="ltr">tarekhafiz25@gmail.com</div>
+    <div id="authGateAlert" class="auth-gate-alert" style="display:none"></div>
+    <button type="button" class="btn-google-signin" id="googleSignInGateBtn">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span>تسجيل الدخول بحساب Google (Supabase)</span>
+    </button>
+    <button type="button" class="btn btn-danger" id="authGateSignOutBtn" style="display:none;width:100%">🚪 تسجيل الخروج وتبديل الحساب</button>
+    <a class="auth-back-link" href="index.html">← العودة إلى منيو العملاء</a>
+  </div>
+</div>
+
+<div class="dash-layout" id="dashAppShell" style="display:none">
 
   <!-- Sidebar Navigation -->
   <aside class="dash-sidebar">
@@ -29,8 +47,10 @@
     </div>
 
     <div class="sidebar-status-row">
-      <button type="button" class="cloud-pill offline" id="dashCloudBadge">💾 وضع محلي — اربط Supabase</button>
+      <button type="button" class="cloud-pill offline" id="dashCloudBadge">☁️ جارٍ التحقق من Supabase...</button>
+      <div class="owner-auth-badge" id="sidebarOwnerEmail" dir="ltr">tarekhafiz25@gmail.com</div>
       <button type="button" class="role-switch-pill" id="openRoleModalBtn">👥 تبديل الدور (مالك / كاشير فرع)</button>
+      <button type="button" class="role-switch-pill" id="sidebarSignOutBtn" style="color:#FFB8B8;border-color:rgba(255,120,120,0.3)">🚪 تسجيل الخروج</button>
     </div>
 
     <nav class="dash-nav" id="dashNav" aria-label="أقسام لوحة التحكم">
@@ -420,49 +440,48 @@
       </div>
     </section>
 
-    <!-- TAB CLOUD: SUPABASE REALTIME SETUP -->
+    <!-- TAB CLOUD: SUPABASE REALTIME & HARDENED RLS STATUS -->
     <section class="tab-panel" id="tab-cloud">
       <div class="panel-card">
         <div class="panel-head">
           <div>
-            <h2>☁️ الربط السحابي اللحظي — Supabase PostgreSQL & Realtime</h2>
-            <span class="sub">مزامنة فورية للطلبات، الأسعار، توفر الأصناف، ونقاط الولاء بين المالك والـ 18 فرعاً وكل العملاء من أي موبايل</span>
+            <h2>☁️ الربط السحابي الآمن — Supabase PostgreSQL & Realtime</h2>
+            <span class="sub">مشروع متصل بسياسات RLS محمية: الزوار قراءة آمنة (بدون branch_pin) + إدخال طلبات فقط، والتحكم الكامل لحساب المالك فقط</span>
           </div>
-          <span class="status-pill paused" id="cloudPanelStatusBadge">غير متصل بعد</span>
+          <span class="status-pill paused" id="cloudPanelStatusBadge">جارٍ الفحص...</span>
         </div>
 
         <div class="cloud-steps-grid">
           <div class="cloud-step-box">
-            <strong>1️⃣ أنشئ الجداول في Supabase</strong>
-            <p>افتح مشروعك على <a href="https://supabase.com/dashboard" target="_blank" rel="noopener" style="color:var(--brand-green-700);text-decoration:underline">supabase.com</a> ← اذهب إلى <b>SQL Editor</b> ← الصق كود الجداول وشغّله مرة واحدة.</p>
-            <button type="button" class="btn btn-ghost btn-sm" id="copySchemaSqlBtn" style="margin-top:8px">📋 نسخ كود SQL (supabase/schema.sql)</button>
+            <strong>🛡️ سياسة الزوار (anon public key)</strong>
+            <p>قراءة الفروع النشطة (بدون <code>branch_pin</code>)، الأسعار، التوفر، والإعدادات + إدخال طلب جديد (<code>status='new'</code> مع <code>return=minimal</code>) فقط. ممنوع قراءة الطلبات أو العملاء.</p>
           </div>
           <div class="cloud-step-box">
-            <strong>2️⃣ الصق بيانات مشروع Supabase</strong>
-            <p>من <b>Project Settings → API</b> انسخ <code>Project URL</code> ومفتاح <code>anon public</code> فقط (لا تستخدم service_role).</p>
+            <strong>👑 صلاحية المالك (Google Auth)</strong>
+            <p>الحساب المصرّح: <code dir="ltr">tarekhafiz25@gmail.com</code><br>تحكم كامل ومزامنة Realtime لكل الجداول (`makka_*`) بدون المساس بجداول `mj_*`.</p>
           </div>
           <div class="cloud-step-box">
-            <strong>3️⃣ ارفع البيانات وصدّر الإعداد</strong>
-            <p>اضغط <b>رفع البيانات الحالية</b> لترحيل الـ 18 فرعاً والطلبات، ثم حمّل <code>supabase-config.js</code> وارفعه لـ GitHub Pages.</p>
+            <strong>⚡ المزامنة اللحظية</strong>
+            <p>أي تعديل في الفروع أو الأسعار أو حالة الطلبات يُحفظ فوراً في Supabase ويظهر لجميع العملاء والفروع لحظياً.</p>
           </div>
         </div>
 
         <div class="form-grid-2" style="margin-top:16px">
           <div class="form-group">
-            <label>Supabase Project URL *</label>
-            <input id="sbUrlInput" dir="ltr" placeholder="https://xxxxxxxxxxxx.supabase.co">
+            <label>Supabase Project URL</label>
+            <input id="sbUrlInput" dir="ltr" placeholder="https://sftpjwvxuoptxffsnaez.supabase.co">
           </div>
           <div class="form-group">
-            <label>Supabase Anon Public Key *</label>
+            <label>Supabase Anon Public Key (عام فقط — ممنوع service_role)</label>
             <input id="sbKeyInput" dir="ltr" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
           </div>
         </div>
         <div id="sbStatusMessage" style="margin-top:10px;font-size:13px;font-weight:800;color:var(--ink-700)"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-          <button type="button" class="btn btn-green" id="sbConnectBtn">🔗 حفظ والاتصال بـ Supabase</button>
-          <button type="button" class="btn btn-mango" id="sbPushDataBtn">🚀 رفع كل الفروع والبيانات إلى Supabase</button>
-          <button type="button" class="btn btn-ghost" id="sbPullDataBtn">⬇️ سحب آخر تحديث من Supabase</button>
-          <button type="button" class="btn btn-ghost" id="sbExportConfigBtn">💾 تحميل supabase-config.js للنشر</button>
+          <button type="button" class="btn btn-green" id="sbConnectBtn">🔗 تحديث الاتصال بـ Supabase</button>
+          <button type="button" class="btn btn-mango" id="sbPushDataBtn">🚀 رفع كل الـ 18 فرعاً والإعدادات إلى Supabase</button>
+          <button type="button" class="btn btn-ghost" id="sbPullDataBtn">⬇️ سحب أحدث البيانات والطلبات من Supabase</button>
+          <button type="button" class="btn btn-ghost" id="sbExportConfigBtn">💾 تحميل supabase-config.js</button>
         </div>
       </div>
     </section>
@@ -657,10 +676,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=2026.5"></script>
-<script src="menu-config.js?v=2026.5"></script>
-<script src="js/supabase-client.js?v=2026.5"></script>
-<script src="js/store.js?v=2026.5"></script>
-<script src="js/dashboard-app.js?v=2026.5"></script>
+<script src="supabase-config.js?v=2026.6"></script>
+<script src="menu-config.js?v=2026.6"></script>
+<script src="js/supabase-client.js?v=2026.6"></script>
+<script src="js/store.js?v=2026.6"></script>
+<script src="js/dashboard-app.js?v=2026.6"></script>
 </body>
 </html>

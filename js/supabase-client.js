@@ -1,13 +1,22 @@
 /**
- * Makka Juice — Supabase Realtime Cloud Engine
- * Connects seamlessly to Supabase (@supabase/supabase-js v2) when configured,
- * hydrates all tables, syncs writes, and pushes instant Realtime updates to
- * Customers, Cashiers/Kitchen screens, and the Owner Dashboard.
+ * Makka Juice — Hardened Supabase Realtime & Google Auth Cloud Engine
+ * Security model:
+ * - Public (anon): SELECT makka_settings, makka_branch_prices, makka_branch_stock,
+ *   and active makka_branches WITHOUT branch_pin; INSERT-only (return=minimal, status='new')
+ *   into makka_orders. Zero access to makka_orders SELECT/UPDATE/DELETE or makka_customers.
+ * - Authenticated Owner (Google OAuth: tarekhafiz25@gmail.com): Full CRUD + Realtime on all makka_* tables.
  */
 (function (global) {
   const LS_KEY = 'makka_v3_supabase_creds';
+  const OWNER_EMAIL = 'tarekhafiz25@gmail.com';
+  const PUBLIC_BRANCH_COLS = 'id,name,zone,address,whatsapp,phone,price_tier,lat,lng,delivery_fee,min_order,open_time,close_time,is_24h,active,instapay_handle,wallet_number,offers,sort_order,updated_at';
+  const OWNER_BRANCH_COLS = PUBLIC_BRANCH_COLS + ',branch_pin';
+
   let client = null;
   let realtimeChannel = null;
+  let realtimeScope = 'none'; // 'none' | 'public' | 'owner'
+  let authSubscription = null;
+  let currentSession = null;
   let status = 'offline'; // 'offline' | 'connecting' | 'connected' | 'error'
   let lastError = '';
   const listeners = new Set();
@@ -34,18 +43,16 @@
     return init();
   }
 
-  function setStatus(next, errMsg) {
-    status = next;
-    lastError = errMsg || '';
-    listeners.forEach(fn => {
-      try { fn({ type: 'status', status, error: lastError }); } catch (e) {}
-    });
-  }
-
   function emit(type, payload) {
     listeners.forEach(fn => {
       try { fn({ type, payload }); } catch (e) {}
     });
+  }
+
+  function setStatus(next, errMsg) {
+    status = next;
+    lastError = errMsg || '';
+    emit('status', { status, error: lastError });
   }
 
   function onEvent(fn) {
@@ -62,13 +69,60 @@
     return !!client && status === 'connected';
   }
 
+  function getUser() {
+    return (currentSession && currentSession.user) || null;
+  }
+
+  function getUserEmail() {
+    const u = getUser();
+    return (u && u.email) ? String(u.email).trim().toLowerCase() : '';
+  }
+
+  function isOwnerAuthenticated() {
+    return !!currentSession && getUserEmail() === OWNER_EMAIL;
+  }
+
+  function isWrongAuthenticatedUser() {
+    const email = getUserEmail();
+    return !!currentSession && !!email && email !== OWNER_EMAIL;
+  }
+
+  async function signInWithGoogle(redirectTo) {
+    if (!client) await init();
+    if (!client) return { ok: false, error: 'Supabase غير متصل' };
+    const target = redirectTo || (global.location.origin + global.location.pathname);
+    const { data, error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: target,
+        queryParams: { prompt: 'select_account' }
+      }
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, data };
+  }
+
+  async function signOut() {
+    if (!client) return;
+    try { await client.auth.signOut(); } catch (e) {}
+    currentSession = null;
+    await subscribeRealtime();
+    emit('auth_change', { authenticated: false, email: '' });
+  }
+
   async function init() {
     const creds = getSavedCreds();
     if (realtimeChannel && client) {
       try { await client.removeChannel(realtimeChannel); } catch (e) {}
       realtimeChannel = null;
+      realtimeScope = 'none';
+    }
+    if (authSubscription) {
+      try { authSubscription.unsubscribe(); } catch (e) {}
+      authSubscription = null;
     }
     client = null;
+    currentSession = null;
 
     if (!creds.url || !creds.anonKey) {
       setStatus('offline');
@@ -82,21 +136,47 @@
     try {
       setStatus('connecting');
       client = global.supabase.createClient(creds.url, creds.anonKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
       });
 
-      // Lightweight ping against makka_settings
+      // Hydrate any active Google OAuth session (including right after OAuth callback)
+      const { data: sessData } = await client.auth.getSession();
+      currentSession = (sessData && sessData.session) || null;
+
+      // Subscribe to future auth state changes
+      const { data: subWrap } = client.auth.onAuthStateChange(async (_event, session) => {
+        const prevOwner = isOwnerAuthenticated();
+        currentSession = session || null;
+        const nextOwner = isOwnerAuthenticated();
+        if (prevOwner !== nextOwner || realtimeScope !== (nextOwner ? 'owner' : 'public')) {
+          await subscribeRealtime();
+        }
+        emit('auth_change', {
+          authenticated: nextOwner,
+          wrongAccount: isWrongAuthenticatedUser(),
+          email: getUserEmail()
+        });
+      });
+      authSubscription = subWrap && subWrap.subscription ? subWrap.subscription : null;
+
+      // Clean public connectivity check (anon-safe table)
       const { error } = await client.from('makka_settings').select('id').limit(1);
       if (error) {
-        const msg = (error.code === 'PGRST205' || String(error.message || '').includes('makka_settings'))
-          ? 'الاتصال بـ Supabase شغال! باقي فقط تشغيل كود SQL (supabase/schema.sql) مرة واحدة في SQL Editor لإنشاء الجداول.'
-          : (error.message || 'تأكد من تشغيل كود schema.sql في Supabase');
-        setStatus('error', msg);
+        setStatus('error', error.message || 'تعذّر الاتصال بـ Supabase');
         return false;
       }
 
       setStatus('connected');
-      subscribeRealtime();
+      await subscribeRealtime();
+      emit('auth_change', {
+        authenticated: isOwnerAuthenticated(),
+        wrongAccount: isWrongAuthenticatedUser(),
+        email: getUserEmail()
+      });
       return true;
     } catch (err) {
       setStatus('error', (err && err.message) || 'فشل الاتصال بـ Supabase');
@@ -104,14 +184,18 @@
     }
   }
 
-  function subscribeRealtime() {
+  async function subscribeRealtime() {
     if (!client) return;
+    const nextScope = isOwnerAuthenticated() ? 'owner' : 'public';
+    if (realtimeChannel && realtimeScope === nextScope) return;
+    if (realtimeChannel) {
+      try { await client.removeChannel(realtimeChannel); } catch (e) {}
+      realtimeChannel = null;
+    }
+    realtimeScope = nextScope;
     try {
-      realtimeChannel = client
-        .channel('makka-realtime-hub')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'makka_orders' }, (payload) => {
-          emit('orders_change', payload);
-        })
+      let ch = client
+        .channel('makka-realtime-' + nextScope)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'makka_branches' }, (payload) => {
           emit('branches_change', payload);
         })
@@ -123,17 +207,26 @@
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'makka_settings' }, (payload) => {
           emit('settings_change', payload);
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'makka_customers' }, (payload) => {
-          emit('customers_change', payload);
-        })
-        .subscribe();
+        });
+
+      // Only authenticated Owner subscribes to private orders & customers tables
+      if (nextScope === 'owner') {
+        ch = ch
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'makka_orders' }, (payload) => {
+            emit('orders_change', payload);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'makka_customers' }, (payload) => {
+            emit('customers_change', payload);
+          });
+      }
+
+      realtimeChannel = ch.subscribe();
     } catch (e) {
       console.warn('Supabase Realtime subscribe skipped:', e);
     }
   }
 
-  // ===== Mapping helpers =====
+  // ===== Row Mapping Helpers =====
   function branchToRow(b, idx) {
     return {
       id: b.id,
@@ -161,7 +254,7 @@
   }
 
   function rowToBranch(r) {
-    return {
+    const obj = {
       id: r.id,
       name: r.name,
       zone: r.zone || 'الإسكندرية',
@@ -177,20 +270,23 @@
       close: r.close_time || '03:00',
       is24h: !!r.is_24h,
       active: r.active !== false,
-      branchPin: r.branch_pin || '1234',
       instapayHandle: r.instapay_handle || '',
       walletNumber: r.wallet_number || '',
       offers: Array.isArray(r.offers) ? r.offers : []
     };
+    if (Object.prototype.hasOwnProperty.call(r, 'branch_pin')) {
+      obj.branchPin = r.branch_pin || '1234';
+    }
+    return obj;
   }
 
-  function orderToRow(o) {
+  function orderToRow(o, forceNewStatus) {
     return {
       id: o.id,
       branch_id: o.branchId,
       branch_name: o.branchName || '',
       mode: o.mode || 'delivery',
-      status: o.status || 'new',
+      status: forceNewStatus ? 'new' : (o.status || 'new'),
       payment_method: o.paymentMethod || 'cash',
       payment_ref: o.paymentRef || '',
       customer_name: o.customerName || 'عميل عصير مكة',
@@ -260,17 +356,32 @@
     };
   }
 
-  // ===== Cloud Operations =====
+  // ===== Public + Owner Read Snapshot =====
   async function pullSnapshot() {
     if (!isConnected()) return null;
-    const [settingsRes, branchesRes, pricesRes, stockRes, ordersRes, custRes] = await Promise.all([
+    const owner = isOwnerAuthenticated();
+
+    // Public-safe queries (NEVER requests branch_pin when anon!)
+    const branchesQuery = owner
+      ? client.from('makka_branches').select(OWNER_BRANCH_COLS).order('sort_order', { ascending: true })
+      : client.from('makka_branches').select(PUBLIC_BRANCH_COLS).eq('active', true).order('sort_order', { ascending: true });
+
+    const reqs = [
       client.from('makka_settings').select('*').eq('id', 'global').maybeSingle(),
-      client.from('makka_branches').select('*').order('sort_order', { ascending: true }),
+      branchesQuery,
       client.from('makka_branch_prices').select('*'),
-      client.from('makka_branch_stock').select('*'),
-      client.from('makka_orders').select('*').order('created_at', { ascending: false }).limit(300),
-      client.from('makka_customers').select('*').order('total_spent', { ascending: false }).limit(500)
-    ]);
+      client.from('makka_branch_stock').select('*')
+    ];
+
+    if (owner) {
+      reqs.push(client.from('makka_orders').select('*').order('created_at', { ascending: false }).limit(300));
+      reqs.push(client.from('makka_customers').select('*').order('total_spent', { ascending: false }).limit(500));
+    }
+
+    const results = await Promise.all(reqs);
+    const [settingsRes, branchesRes, pricesRes, stockRes] = results;
+    const ordersRes = owner ? results[4] : { data: null };
+    const custRes = owner ? results[5] : { data: null };
 
     const priceMap = {};
     (pricesRes.data || []).forEach(r => {
@@ -286,24 +397,42 @@
       }
     });
 
-    const customers = {};
-    (custRes.data || []).forEach(r => {
-      const c = rowToCustomer(r);
-      customers[c.phone] = c;
-    });
+    let customers = null;
+    if (owner && Array.isArray(custRes.data)) {
+      customers = {};
+      custRes.data.forEach(r => {
+        const c = rowToCustomer(r);
+        customers[c.phone] = c;
+      });
+    }
 
     return {
+      isOwner: owner,
       settings: settingsRes.data ? settingsRes.data.config : null,
-      branches: (branchesRes.data || []).length ? branchesRes.data.map(rowToBranch) : null,
+      branches: Array.isArray(branchesRes.data) && branchesRes.data.length ? branchesRes.data.map(rowToBranch) : null,
       branchPrices: priceMap,
       branchStock: stockMap,
-      orders: (ordersRes.data || []).map(rowToOrder),
+      orders: owner && Array.isArray(ordersRes.data) ? ordersRes.data.map(rowToOrder) : null,
       customers
     };
   }
 
+  // ===== Guest INSERT-Only Order (return=minimal, status='new', NO SELECT!) =====
+  async function insertGuestOrder(order) {
+    if (!isConnected()) return { ok: false, error: 'Supabase غير متصل' };
+    const row = orderToRow(order, true); // Strictly status: 'new'
+    // Pure INSERT without .select() sends Prefer: return=minimal (required by anon RLS!)
+    const { error } = await client.from('makka_orders').insert(row);
+    if (error) {
+      console.warn('Guest order insert error:', error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  }
+
+  // ===== Owner-Only Cloud Mutations =====
   async function upsertSettings(cfg) {
-    if (!isConnected()) return false;
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
     const copy = Object.assign({}, cfg);
     delete copy.branches;
     const { error } = await client.from('makka_settings').upsert({
@@ -315,20 +444,20 @@
   }
 
   async function syncBranches(branches) {
-    if (!isConnected() || !Array.isArray(branches)) return false;
+    if (!isConnected() || !isOwnerAuthenticated() || !Array.isArray(branches)) return false;
     const rows = branches.map((b, i) => branchToRow(b, i));
     const { error } = await client.from('makka_branches').upsert(rows);
     return !error;
   }
 
   async function deleteBranch(branchId) {
-    if (!isConnected()) return false;
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
     const { error } = await client.from('makka_branches').delete().eq('id', branchId);
     return !error;
   }
 
   async function upsertBranchPrice(branchId, itemId, prices) {
-    if (!isConnected()) return false;
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
     const { error } = await client.from('makka_branch_prices').upsert({
       branch_id: branchId,
       item_id: itemId,
@@ -339,7 +468,7 @@
   }
 
   async function upsertBranchStock(branchId, itemId, available) {
-    if (!isConnected()) return false;
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
     const { error } = await client.from('makka_branch_stock').upsert({
       branch_id: branchId,
       item_id: itemId,
@@ -349,14 +478,14 @@
     return !error;
   }
 
-  async function upsertOrder(order) {
-    if (!isConnected()) return false;
-    const { error } = await client.from('makka_orders').upsert(orderToRow(order));
+  async function upsertOrderOwner(order) {
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
+    const { error } = await client.from('makka_orders').upsert(orderToRow(order, false));
     return !error;
   }
 
   async function updateOrderStatus(orderId, nextStatus) {
-    if (!isConnected()) return false;
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
     const { error } = await client.from('makka_orders')
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
       .eq('id', orderId);
@@ -364,26 +493,26 @@
   }
 
   async function deleteOrder(orderId) {
-    if (!isConnected()) return false;
+    if (!isConnected() || !isOwnerAuthenticated()) return false;
     const { error } = await client.from('makka_orders').delete().eq('id', orderId);
     return !error;
   }
 
   async function upsertCustomer(customer) {
-    if (!isConnected() || !customer || !customer.phone) return false;
+    if (!isConnected() || !isOwnerAuthenticated() || !customer || !customer.phone) return false;
     const { error } = await client.from('makka_customers').upsert(customerToRow(customer));
     return !error;
   }
 
   async function fetchCustomerByPhone(phone) {
-    if (!isConnected() || !phone) return null;
+    if (!isConnected() || !isOwnerAuthenticated() || !phone) return null;
     const { data, error } = await client.from('makka_customers').select('*').eq('phone', phone).maybeSingle();
     if (error || !data) return null;
     return rowToCustomer(data);
   }
 
   async function fetchOrderById(orderId) {
-    if (!isConnected() || !orderId) return null;
+    if (!isConnected() || !isOwnerAuthenticated() || !orderId) return null;
     const { data, error } = await client.from('makka_orders').select('*').eq('id', orderId).maybeSingle();
     if (error || !data) return null;
     return rowToOrder(data);
@@ -391,9 +520,12 @@
 
   async function pushAllLocalToCloud(store) {
     if (!isConnected()) return { ok: false, message: 'غير متصل بـ Supabase' };
+    if (!isOwnerAuthenticated()) return { ok: false, message: 'يجب تسجيل دخول المالك بحساب Google أولاً (' + OWNER_EMAIL + ')' };
+
     const cfg = store.getConfig();
-    await upsertSettings(cfg);
-    await syncBranches(cfg.branches || []);
+    const sOk = await upsertSettings(cfg);
+    const bOk = await syncBranches(cfg.branches || []);
+    if (!sOk || !bOk) return { ok: false, message: 'تعذّر رفع الإعدادات أو الفروع — تحقق من صلاحية المالك' };
 
     const prices = store.getBranchPriceOverrides();
     const priceRows = [];
@@ -414,7 +546,7 @@
     if (stockRows.length) await client.from('makka_branch_stock').upsert(stockRows);
 
     const orders = store.getOrders();
-    if (orders.length) await client.from('makka_orders').upsert(orders.map(orderToRow));
+    if (orders.length) await client.from('makka_orders').upsert(orders.map(o => orderToRow(o, false)));
 
     const customers = Object.values(store.getCustomersMap());
     if (customers.length) await client.from('makka_customers').upsert(customers.map(customerToRow));
@@ -429,24 +561,33 @@
 
   function exportSupabaseConfigJs() {
     const c = getSavedCreds();
-    return `// ===== إعدادات الربط السحابي — Supabase Cloud Config =====\n// ارفع هذا الملف إلى GitHub Pages ليتم ربط كل العملاء والفروع تلقائياً بقاعدة بيانات Supabase.\nwindow.MAKKA_SUPABASE = ${JSON.stringify(c, null, 2)};\n`;
+    return `// ===== إعدادات الربط السحابي — Supabase Cloud Config =====\n// يستخدم مفتاح anon العام فقط (بدون service_role).\nwindow.MAKKA_SUPABASE = ${JSON.stringify(c, null, 2)};\n`;
   }
 
   global.MakkaSupabase = {
+    OWNER_EMAIL,
+    PUBLIC_BRANCH_COLS,
     getSavedCreds,
     saveCreds,
     getStatus: () => ({ status, error: lastError }),
     isConfigured,
     isConnected,
+    getUser,
+    getUserEmail,
+    isOwnerAuthenticated,
+    isWrongAuthenticatedUser,
+    signInWithGoogle,
+    signOut,
     init,
     onEvent,
     pullSnapshot,
+    insertGuestOrder,
     upsertSettings,
     syncBranches,
     deleteBranch,
     upsertBranchPrice,
     upsertBranchStock,
-    upsertOrder,
+    upsertOrder: upsertOrderOwner,
     updateOrderStatus,
     deleteOrder,
     upsertCustomer,

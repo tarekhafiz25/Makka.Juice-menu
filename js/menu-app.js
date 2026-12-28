@@ -1172,9 +1172,12 @@
     }
 
     const { subtotal, deliveryFee, discount, loyaltyRedeemed, total } = computeCartTotals(cart);
-    const loyaltyResult = custPhone.length >= 10
-      ? Store.applyOrderLoyalty(custPhone, custName, currentBranch.id, subtotal, loyaltyRedeemed)
-      : { earned: 0 };
+    const earnedPoints = custPhone.length >= 10 ? Store.calcEarnedPoints(subtotal) : 0;
+    // Note: Guest client NEVER writes directly to makka_customers in Supabase (protected by RLS);
+    // points are credited in Supabase by Owner / secure RPC upon order confirmation.
+    if (custPhone.length >= 10) {
+      Store.applyOrderLoyalty(custPhone, custName, currentBranch.id, subtotal, loyaltyRedeemed, false);
+    }
 
     const savedOrder = Store.recordOrder({
       branchId: currentBranch.id,
@@ -1200,7 +1203,7 @@
       discount,
       promoCode: appliedPromo ? appliedPromo.code : '',
       loyaltyRedeemed,
-      loyaltyEarned: loyaltyResult.earned || 0,
+      loyaltyEarned: earnedPoints,
       total
     });
 
@@ -1232,7 +1235,7 @@
     if (discount > 0) lines.push(`🎁 خصم (${appliedPromo.code}): -${discount} ج.م`);
     if (loyaltyRedeemed > 0) lines.push(`🏆 كاش باك نقاط الولاء: -${loyaltyRedeemed} ج.م`);
     lines.push(`✅ *الإجمالي المطلوب: ${total} ج.م*`);
-    if (loyaltyResult.earned > 0) lines.push(`⭐ نقاط الولاء المكتسبة: +${loyaltyResult.earned} نقطة`);
+    if (earnedPoints > 0) lines.push(`⭐ نقاط الولاء المحتسبة: +${earnedPoints} نقطة (تُعتمد من الفرع)`);
 
     const waUrl = Store.buildWaUrl(currentBranch.whatsapp, lines.join('\n'));
     Store.saveCart(currentBranch.id, []);

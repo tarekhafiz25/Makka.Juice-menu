@@ -248,7 +248,8 @@
   async function lookupCustomerLive(phone) {
     const p = normalizePhone(phone);
     if (!p || p.length < 10) return null;
-    if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
+    // Only authenticated Owner can read makka_customers directly from Supabase
+    if (global.MakkaSupabase && global.MakkaSupabase.isConnected() && global.MakkaSupabase.isOwnerAuthenticated()) {
       const remote = await global.MakkaSupabase.fetchCustomerByPhone(p);
       if (remote) {
         const map = getCustomersMap();
@@ -283,7 +284,7 @@
     return Math.round(cashbackEgp * rate);
   }
 
-  function applyOrderLoyalty(phone, name, branchId, orderSubtotal, redeemedEgp) {
+  function applyOrderLoyalty(phone, name, branchId, orderSubtotal, redeemedEgp, syncToCloudIfOwner) {
     const p = normalizePhone(phone);
     if (!p || p.length < 10) return { earned: 0, customer: null };
     const cfg = getConfig().loyalty || {};
@@ -311,7 +312,9 @@
 
     map[p] = cur;
     saveCustomersMap(map);
-    if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
+
+    // Strictly NEVER write makka_customers with anon key — Owner authenticated session only!
+    if (syncToCloudIfOwner && global.MakkaSupabase && global.MakkaSupabase.isConnected() && global.MakkaSupabase.isOwnerAuthenticated()) {
       global.MakkaSupabase.upsertCustomer(cur);
     }
     return { earned, customer: cur };
@@ -333,7 +336,7 @@
     cur.points = Math.max(0, (Number(cur.points) || 0) + Math.round(Number(deltaPoints) || 0));
     map[p] = cur;
     saveCustomersMap(map);
-    if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
+    if (global.MakkaSupabase && global.MakkaSupabase.isConnected() && global.MakkaSupabase.isOwnerAuthenticated()) {
       global.MakkaSupabase.upsertCustomer(cur);
     }
     return cur;
@@ -430,7 +433,8 @@
 
   async function fetchOrderLive(orderId) {
     if (!orderId) return null;
-    if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
+    // Only authenticated Owner can SELECT makka_orders from Supabase
+    if (global.MakkaSupabase && global.MakkaSupabase.isConnected() && global.MakkaSupabase.isOwnerAuthenticated()) {
       const remote = await global.MakkaSupabase.fetchOrderById(orderId);
       if (remote) {
         const list = getOrders();
@@ -456,13 +460,15 @@
       loyaltyRedeemed: 0,
       loyaltyEarned: 0,
       isDemo: false
-    }, order);
+    }, order, { status: 'new' });
     list.unshift(full);
     writeJSON(KEYS.ORDERS, list);
     saveLastOrderId(id);
     notify('new_order', full);
+
     if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
-      global.MakkaSupabase.upsertOrder(full);
+      // Guest uses pure INSERT (return=minimal, status='new'); Owner can also use insertGuestOrder cleanly
+      full._cloudPromise = global.MakkaSupabase.insertGuestOrder(full);
     }
     return full;
   }
@@ -474,7 +480,7 @@
       target.status = status;
       writeJSON(KEYS.ORDERS, list);
       notify('order_status_updated', { orderId, status, branchId: target.branchId });
-      if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
+      if (global.MakkaSupabase && global.MakkaSupabase.isConnected() && global.MakkaSupabase.isOwnerAuthenticated()) {
         global.MakkaSupabase.updateOrderStatus(orderId, status);
       }
     }
@@ -483,7 +489,7 @@
   function deleteOrder(orderId) {
     const list = getOrders().filter(o => o.id !== orderId);
     saveOrders(list);
-    if (global.MakkaSupabase && global.MakkaSupabase.isConnected()) {
+    if (global.MakkaSupabase && global.MakkaSupabase.isConnected() && global.MakkaSupabase.isOwnerAuthenticated()) {
       global.MakkaSupabase.deleteOrder(orderId);
     }
   }
@@ -591,7 +597,6 @@
         isDemo: true
       });
 
-      // Populate loyalty CRM wallet
       const curC = custMap[cust.phone] || {
         phone: cust.phone,
         name: cust.name,
@@ -611,7 +616,6 @@
       custMap[cust.phone] = curC;
     }
 
-    // Make 2 customers inactive >15 days so Owner can immediately test WhatsApp Re-engagement!
     if (custMap['01089012348']) custMap['01089012348'].lastOrderAt = new Date(now - 19 * 86400000).toISOString();
     if (custMap['01190123459']) custMap['01190123459'].lastOrderAt = new Date(now - 24 * 86400000).toISOString();
 
@@ -634,7 +638,14 @@
       cloudBound = true;
       global.MakkaSupabase.onEvent(async (ev) => {
         if (ev.type === 'status') {
-          emitSync({ type: 'cloud_status', status: ev.status, error: ev.error });
+          emitSync({ type: 'cloud_status', status: ev.payload.status, error: ev.payload.error });
+          return;
+        }
+        if (ev.type === 'auth_change') {
+          if (ev.payload && ev.payload.authenticated) {
+            await hydrateFromCloud();
+          }
+          emitSync({ type: 'auth_change', payload: ev.payload });
           return;
         }
         if (ev.type === 'orders_change' && ev.payload) {
@@ -654,7 +665,6 @@
           }
           return;
         }
-        // For config/branches/prices/stock/customers realtime updates, pull fresh snapshot
         if (['branches_change', 'prices_change', 'stock_change', 'settings_change', 'customers_change'].includes(ev.type)) {
           await hydrateFromCloud();
           emitSync({ type: ev.type });
@@ -676,13 +686,13 @@
     if (!snap) return false;
 
     const currentCfg = getConfig();
-    // Auto-seed settings & all 18 branches on very first connection to a fresh Supabase DB!
-    if (!snap.branches || !snap.branches.length) {
+    // Auto-seed settings & all 18 branches ONLY when authenticated Owner connects to an empty DB!
+    if (snap.isOwner && (!snap.branches || !snap.branches.length)) {
       await global.MakkaSupabase.upsertSettings(currentCfg);
       await global.MakkaSupabase.syncBranches(currentCfg.branches || []);
     } else if (snap.settings || snap.branches) {
       const merged = Object.assign({}, currentCfg, snap.settings || {}, {
-        branches: snap.branches
+        branches: snap.branches && snap.branches.length ? snap.branches : currentCfg.branches
       });
       writeJSON(KEYS.CONFIG_OVERRIDE, merged);
     }
@@ -692,12 +702,11 @@
     if (snap.branchStock) {
       writeJSON(KEYS.BRANCH_STOCK, snap.branchStock);
     }
-    if (Array.isArray(snap.orders) && snap.orders.length) {
+    if (snap.isOwner && Array.isArray(snap.orders)) {
       writeJSON(KEYS.ORDERS, snap.orders);
     }
-    if (snap.customers && Object.keys(snap.customers).length) {
-      const localC = getCustomersMap();
-      writeJSON(KEYS.CUSTOMERS, Object.assign({}, localC, snap.customers));
+    if (snap.isOwner && snap.customers) {
+      writeJSON(KEYS.CUSTOMERS, snap.customers);
     }
     return true;
   }
