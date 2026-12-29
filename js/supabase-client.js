@@ -359,7 +359,7 @@
   // ===== Public + Owner Read Snapshot =====
   async function pullSnapshot() {
     if (!isConnected()) return null;
-    const owner = isOwnerAuthenticated();
+    let owner = isOwnerAuthenticated(); if (!owner && currentSession) { try { const _mm = await fetchMyAdminMember(getUserEmail()); if (_mm && _mm.active) owner = true; } catch (e) {} }
 
     // Public-safe queries (NEVER requests branch_pin when anon!)
     const branchesQuery = owner
