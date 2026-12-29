@@ -98,7 +98,7 @@ var PROPOSALS_SCRIPT='<scr'+'ipt>'+'(function(){'+'function el(t,c,x){var e=docu
    html=html.replace(/<link[^>]*rel=["']manifest["'][^>]*>/i,'');
    html=html.replace('</head>', HEAD_INJECT + '</head>');
    html=html.replace(/<body([^>]*)>/i,'<body$1><div id="trialBanner">نسخة تجريبية من المنيو مع الإصلاحات — التخزين والطلبات معزولة ولا تُرسل طلبات حقيقية</div>');
-   if(html.indexOf('</body>')>-1){html=html.replace('</body>', FIX_SCRIPT + ZONES_SCRIPT + MOBILE_SCRIPT + PROPOSALS_SCRIPT + '</body>')}else{html=html+FIX_SCRIPT+ZONES_SCRIPT+MOBILE_SCRIPT+PROPOSALS_SCRIPT}
+   if(html.indexOf('</body>')>-1){html=html.replace('</body>', FIX_SCRIPT + ZONES_SCRIPT + MOBILE_SCRIPT + '</body>')}else{html=html+FIX_SCRIPT+ZONES_SCRIPT+MOBILE_SCRIPT}
    document.open(); document.write(html); document.close();
  })
  .catch(function(err){document.body.innerHTML='<p>تعذر تحميل النسخة التجريبية: '+err+'</p>'});
