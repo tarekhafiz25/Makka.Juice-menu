@@ -98,7 +98,7 @@ var P1_SCRIPT='<scr'+'ipt>'+'(function(){'+'function el(t,c,x){var e=document.cr
    html=html.replace(/<link[^>]*rel=["']manifest["'][^>]*>/i,'');
    html=html.replace('</head>', HEAD_INJECT + '</head>');
    html=html.replace(/<body([^>]*)>/i,'<body$1><div id="trialBanner">نسخة تجريبية من المنيو مع الإصلاحات — التخزين والطلبات معزولة ولا تُرسل طلبات حقيقية</div>');
-   if(html.indexOf('</body>')>-1){html=html.replace('</body>', FIX_SCRIPT + ZONES_SCRIPT + MOBILE_SCRIPT + P1_SCRIPT + P2_SCRIPT + P3_SCRIPT + P4_SCRIPT + P5_SCRIPT + P6_SCRIPT + P7_SCRIPT + P8_SCRIPT + P9_SCRIPT + P10_SCRIPT + '</body>')}else{html=html+FIX_SCRIPT+ZONES_SCRIPT+MOBILE_SCRIPT+P1_SCRIPT+P2_SCRIPT+P3_SCRIPT+P4_SCRIPT+P5_SCRIPT+P6_SCRIPT+P7_SCRIPT+P8_SCRIPT+P9_SCRIPT+P10_SCRIPT}
+   if(html.indexOf('</body>')>-1){html=html.replace('</body>', FIX_SCRIPT + ZONES_SCRIPT + MOBILE_SCRIPT + '</body>')}else{html=html+FIX_SCRIPT+ZONES_SCRIPT+MOBILE_SCRIPT}
    document.open(); document.write(html); document.close();
  })
  .catch(function(err){document.body.innerHTML='<p>تعذر تحميل النسخة التجريبية: '+err+'</p>'});
