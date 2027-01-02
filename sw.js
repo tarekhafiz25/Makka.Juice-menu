@@ -1,5 +1,5 @@
 /* ===== Makka Juice PWA Service Worker (Offline Cache + Push Notifications) ===== */
-const CACHE_NAME = 'makka-juice-pwa-v3.8';
+const CACHE_NAME = 'makka-juice-pwa-v3.9-nooffers';
 const CORE_ASSETS = [
   './',
   './index.html',
